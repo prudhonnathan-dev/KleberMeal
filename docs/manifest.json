@@ -1,6 +1,6 @@
 {
-  "name": "Menu · Lycée Kléber",
-  "short_name": "Menu Kléber",
+  "name": "KléberMeal · Lycée Kléber",
+  "short_name": "KléberMeal",
   "description": "Menu hebdomadaire du restaurant scolaire du Lycée Kléber (Strasbourg) : déjeuner, dîner, fiche originale HD et allergènes.",
   "lang": "fr",
   "start_url": "./",

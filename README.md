@@ -1,6 +1,8 @@
-# Menu · Lycée Kléber (PWA)
+# KléberMeal
 
 Mini-application web mobile (PWA) 100 % gratuite et automatisée affichant les menus hebdomadaires du restaurant scolaire du **Lycée Kléber (Strasbourg)** à partir de [lycee-kleber.com.fr/restauration](https://lycee-kleber.com.fr/restauration/).
+
+**Application en ligne** : https://prudhonnathan-dev.github.io/KleberMeal/
 
 ## Fonctionnement
 
@@ -27,27 +29,14 @@ Mini-application web mobile (PWA) 100 % gratuite et automatisée affichant les m
 └── README.md
 ```
 
-## 1. Pousser le dépôt sur GitHub
+## Déploiement GitHub Pages (`/docs`)
 
-Créez un nouveau dépôt public sur GitHub (ex. `menu-lycee-kleber`), puis poussez ce projet :
+1. Dans le dépôt GitHub, ouvrez **Settings → Pages**.
+2. Sous **Build and deployment**, sélectionnez **Deploy from a branch**, branche **`main`**, dossier **`/docs`**.
+3. L'application est accessible sur : https://prudhonnathan-dev.github.io/KleberMeal/
+4. Pour déclencher manuellement une mise à jour immédiate : **Actions → Mise à jour du menu Lycée Kléber → Run workflow**.
 
-```bash
-git branch -M main
-git remote add origin https://github.com/<votre-compte>/menu-lycee-kleber.git
-git push -u origin main
-```
-
-## 2. Activer GitHub Pages (`/docs`) et l'automatisation
-
-1. Dans votre dépôt GitHub, ouvrez **Settings → Pages**.
-2. Sous **Build and deployment**, sélectionnez :
-   - **Source** : `Deploy from a branch`
-   - **Branch** : `main` et dossier **`/docs`**
-3. Cliquez sur **Save**. Au bout d'une minute, l'application est en ligne à l'adresse :
-   `https://<votre-compte>.github.io/menu-lycee-kleber/`
-4. Vérifiez que GitHub Actions est autorisé à committer les mises à jour : **Settings → Actions → General → Workflow permissions** (le workflow déclare déjà `permissions: contents: write`). Vous pouvez déclencher un premier passage manuel dans l'onglet **Actions → Mise à jour du menu Lycée Kléber → Run workflow**.
-
-## 3. Installer l'appli sur l'écran d'accueil du téléphone
+## Installer l'appli sur l'écran d'accueil du téléphone
 
 ### iPhone / iPad (Safari)
 1. Ouvrez l'URL GitHub Pages dans **Safari**.
