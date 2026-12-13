@@ -15,4 +15,4 @@ crons = ["* * * * *"]
 # Puis collez l'id retourné ci-dessous avant de lancer `npx wrangler deploy`.
 [[kv_namespaces]]
 binding = "SUBSCRIPTIONS"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "660b081ce20548038f5f7d2472bb1327"

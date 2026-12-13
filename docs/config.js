@@ -1,12 +1,10 @@
 /**
  * Configuration des notifications Push natives de KléberMeal.
- *
- * Après le déploiement gratuit du Cloudflare Worker (dossier worker/),
- * collez simplement l'URL de votre Worker ci-dessous (ex: "https://klebermeal-push.xxx.workers.dev").
- * La clé publique VAPID est récupérée automatiquement sur /vapid-public-key.
+ * Connecté automatiquement au Cloudflare Worker gratuit klebermeal-push.
  */
 window.KLEBERMEAL_CONFIG = {
-  pushApiUrl: "",
-  vapidPublicKey: "",
+  pushApiUrl: "https://klebermeal-push.klebermeal.workers.dev",
+  vapidPublicKey:
+    "BEQD8EZBLYCpa4ORZrvsEtKwlfCJGs5nFumYv3StZiwcUTmqvXRyOOWtz2lD8AHp2GKJKMTg65lM2LHbEMo0GVQ",
   ntfyTopic: "",
 };
