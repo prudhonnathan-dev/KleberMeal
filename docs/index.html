@@ -23,7 +23,7 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">K</span>
+        <img class="brand-logo" src="./icon-192.png" alt="Logo KléberMeal" width="40" height="40">
         <div class="brand-copy">
           <h1>KléberMeal</h1>
           <p class="brand-sub">Lycée Kléber · Strasbourg</p>
@@ -256,9 +256,9 @@
     <div class="sheet-modal-backdrop" id="notify-modal-backdrop"></div>
     <div class="sheet-modal-panel">
       <div class="sheet-modal-head">
-        <div>
-          <h2 id="notify-modal-title">Rappels quotidiens</h2>
-          <p class="day-subtitle">Recevez le menu du jour directement sur votre téléphone</p>
+        <div class="notify-head-title">
+          <h2 id="notify-modal-title">Rappels du menu</h2>
+          <span id="notify-live-badge" class="notify-live-badge" hidden>Actif</span>
         </div>
         <button type="button" id="btn-notify-close" class="icon-circle-btn" aria-label="Fermer les réglages de notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -269,41 +269,59 @@
 
       <div class="sheet-modal-body">
         <div id="notify-ios-hint" class="notify-callout notify-callout--info" hidden>
-          <strong>Sur iPhone / iPad :</strong> ajoutez d'abord KléberMeal à l'écran d'accueil
-          (<em>Partager → Sur l'écran d'accueil</em>), puis ouvrez l'icône pour activer les notifications natives.
+          <strong>Sur iPhone :</strong> ajoutez d'abord KléberMeal à l'écran d'accueil
+          (<em>Partager → Sur l'écran d'accueil</em>), puis ouvrez l'icône pour recevoir les notifications.
         </div>
 
-        <!-- Mode: 1 single reminder or 2 separate Midi / Soir reminders -->
-        <div class="notify-field">
-          <span class="notify-label">Format des rappels</span>
-          <div id="notify-mode-switch" class="notify-segmented" role="tablist" aria-label="Format des notifications">
-            <button type="button" class="notify-seg-btn is-active" role="tab" aria-selected="true" data-notify-mode="single">
-              1 rappel complet
-            </button>
-            <button type="button" class="notify-seg-btn" role="tab" aria-selected="false" data-notify-mode="split">
-              2 rappels (Midi / Soir)
-            </button>
+        <!-- Hero visual notification preview -->
+        <div class="push-preview-stage">
+          <div class="push-preview-card">
+            <img class="push-preview-logo" src="./icon-192.png" alt="" width="38" height="38" aria-hidden="true">
+            <div class="push-preview-content">
+              <div class="push-preview-head">
+                <span id="preview-title" class="push-preview-title">Menu du jour</span>
+                <span id="preview-time" class="push-preview-time">07h25</span>
+              </div>
+              <p id="preview-body" class="push-preview-body"></p>
+            </div>
           </div>
         </div>
 
-        <!-- Time pickers -->
-        <div id="notify-single-times" class="notify-time-grid">
-          <label class="time-row">
+        <!-- Simple 2-mode switch -->
+        <div id="notify-mode-switch" class="notify-segmented" role="tablist" aria-label="Rythme des rappels">
+          <button type="button" class="notify-seg-btn is-active" role="tab" aria-selected="true" data-notify-mode="single">
+            1 rappel · Midi &amp; Soir
+          </button>
+          <button type="button" class="notify-seg-btn" role="tab" aria-selected="false" data-notify-mode="split">
+            2 rappels séparés
+          </button>
+        </div>
+
+        <!-- Single reminder time (quick French presets + custom exact time) -->
+        <div id="notify-single-times" class="notify-card-group">
+          <div class="time-presets" id="single-time-presets" aria-label="Heures rapides">
+            <button type="button" class="preset-chip" data-preset-time="07:00">07h00</button>
+            <button type="button" class="preset-chip is-selected" data-preset-time="07:25">07h25</button>
+            <button type="button" class="preset-chip" data-preset-time="07:45">07h45</button>
+            <button type="button" class="preset-chip" data-preset-time="08:00">08h00</button>
+          </div>
+          <label class="time-row time-row--compact">
             <span class="time-row-info">
-              <strong>Menu du jour (Midi + Soir)</strong>
-              <span>Heure de Paris</span>
+              <strong>Heure exacte</strong>
+              <span id="single-time-display">Tous les matins à 07h25</span>
             </span>
             <input type="time" id="input-single-time" class="time-input" value="07:25">
           </label>
         </div>
 
-        <div id="notify-split-times" class="notify-time-grid" hidden>
+        <!-- Split Midi / Soir reminder times -->
+        <div id="notify-split-times" class="notify-card-group" hidden>
           <label class="time-row">
             <span class="time-row-check">
               <input type="checkbox" id="check-midi-enabled" checked>
               <span class="time-row-info">
-                <strong>Déjeuner · Midi</strong>
-                <span>Entrée, plat &amp; dessert</span>
+                <strong>☀️ Midi</strong>
+                <span>Menu du déjeuner</span>
               </span>
             </span>
             <input type="time" id="input-midi-time" class="time-input" value="07:25">
@@ -312,39 +330,24 @@
             <span class="time-row-check">
               <input type="checkbox" id="check-soir-enabled" checked>
               <span class="time-row-info">
-                <strong>Dîner · Soir</strong>
-                <span>Entrée, plat &amp; dessert</span>
+                <strong>🌙 Soir</strong>
+                <span>Menu du dîner</span>
               </span>
             </span>
             <input type="time" id="input-soir-time" class="time-input" value="17:00">
           </label>
         </div>
 
-        <!-- Active weekdays -->
-        <div class="notify-field">
-          <span class="notify-label">Jours actifs</span>
+        <!-- Compact circular weekday picker -->
+        <div class="notify-days-row">
+          <span class="notify-inline-label">Jours</span>
           <div id="notify-days" class="notify-days">
-            <button type="button" class="notify-day-chip is-selected" data-notify-day="1" aria-pressed="true">Lun</button>
-            <button type="button" class="notify-day-chip is-selected" data-notify-day="2" aria-pressed="true">Mar</button>
-            <button type="button" class="notify-day-chip is-selected" data-notify-day="3" aria-pressed="true">Mer</button>
-            <button type="button" class="notify-day-chip is-selected" data-notify-day="4" aria-pressed="true">Jeu</button>
-            <button type="button" class="notify-day-chip is-selected" data-notify-day="5" aria-pressed="true">Ven</button>
-            <button type="button" class="notify-day-chip" data-notify-day="6" aria-pressed="false">Sam</button>
-          </div>
-        </div>
-
-        <!-- Live lock-screen notification preview -->
-        <div class="notify-field">
-          <span class="notify-label">Aperçu sur votre téléphone</span>
-          <div class="push-preview-card">
-            <div class="push-preview-head">
-              <div class="push-preview-app">
-                <span class="push-preview-icon" aria-hidden="true">K</span>
-                <span id="preview-title" class="push-preview-title">KléberMeal</span>
-              </div>
-              <span id="preview-time" class="push-preview-time">07:25</span>
-            </div>
-            <p id="preview-body" class="push-preview-body"></p>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="1" aria-label="Lundi" aria-pressed="true">L</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="2" aria-label="Mardi" aria-pressed="true">M</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="3" aria-label="Mercredi" aria-pressed="true">M</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="4" aria-label="Jeudi" aria-pressed="true">J</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="5" aria-label="Vendredi" aria-pressed="true">V</button>
+            <button type="button" class="notify-day-chip" data-notify-day="6" aria-label="Samedi" aria-pressed="false">S</button>
           </div>
         </div>
 
@@ -352,47 +355,38 @@
 
         <div class="notify-actions">
           <button type="button" id="btn-notify-save" class="primary-pill-btn notify-btn-main">
-            Activer les rappels
+            Activer mes rappels
           </button>
           <button type="button" id="btn-notify-test" class="secondary-pill-btn">
-            Tester
-          </button>
-          <button type="button" id="btn-notify-disable" class="danger-text-btn" hidden>
-            Désactiver
+            Essayer
           </button>
         </div>
 
-        <!-- Advanced Worker URL / ntfy alternative -->
-        <details id="notify-setup-details" class="notify-details">
-          <summary>Serveur Push gratuit (Cloudflare Worker) &amp; alternative ntfy</summary>
-          <div class="notify-details-content">
-            <label class="worker-url-field">
-              <span>URL de votre Cloudflare Worker (pour l'envoi en arrière-plan à la minute près)</span>
-              <input
-                type="url"
-                id="input-worker-url"
-                class="text-input"
-                placeholder="https://klebermeal-push.votre-compte.workers.dev"
-                autocomplete="off"
-                spellcheck="false"
-              >
-            </label>
-            <p class="notify-help-text">
-              Déployez gratuitement le dossier <code>worker/</code> sur Cloudflare (0 €, 2 min — guide dans le README),
-              puis collez l'URL ici ou dans <code>docs/config.js</code>.
-            </p>
-            <div id="ntfy-alt-box" class="ntfy-box">
-              <strong>Alternative sans Cloudflare (ntfy) :</strong>
-              <p id="ntfy-alt-desc" class="notify-help-text">
-                Ajoutez un secret <code>NTFY_TOPIC</code> sur le dépôt GitHub, puis abonnez-vous au même sujet dans l'application gratuite <strong>ntfy</strong> (iOS / Android).
-              </p>
+        <div class="notify-footer-row">
+          <button type="button" id="btn-notify-disable" class="danger-text-btn" hidden>
+            Désactiver les rappels
+          </button>
+          <details id="notify-setup-details" class="notify-advanced">
+            <summary>Options avancées</summary>
+            <div class="notify-details-content">
+              <label class="worker-url-field">
+                <span>Serveur Push (déjà configuré)</span>
+                <input
+                  type="url"
+                  id="input-worker-url"
+                  class="text-input"
+                  placeholder="https://klebermeal-push.klebermeal.workers.dev"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </label>
               <a id="ntfy-topic-link" class="quick-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
                 <span>Ouvrir le canal ntfy</span>
                 <svg class="quick-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
               </a>
             </div>
-          </div>
-        </details>
+          </details>
+        </div>
       </div>
     </div>
   </div>

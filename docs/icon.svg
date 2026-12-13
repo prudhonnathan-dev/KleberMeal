@@ -1,21 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Menu Lycée Kléber">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="KléberMeal">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#9E2A2B"/>
-      <stop offset="100%" stop-color="#6F1B1C"/>
+      <stop offset="0%" stop-color="#FF6F59"/>
+      <stop offset="100%" stop-color="#F9A03F"/>
     </linearGradient>
+    <radialGradient id="plate" cx="45%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F3EEE8"/>
+    </radialGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#FAF6F0" stroke-opacity="0.16" stroke-width="3"/>
-  <!-- Architectural K monogram paired with minimal culinary motif -->
-  <g fill="#FAF6F0">
-    <!-- Left vertical stem -->
-    <rect x="132" y="122" width="44" height="268" rx="10"/>
-    <!-- Upper diagonal arm -->
-    <path d="M196 254 L322 122 L378 122 L248 256 Z"/>
-    <!-- Lower diagonal leg -->
-    <path d="M222 238 L382 390 L322 390 L190 264 Z"/>
-    <!-- Subtle cloche / plate bar beneath -->
-    <rect x="132" y="416" width="248" height="10" rx="5" fill-opacity="0.55"/>
+  <rect width="512" height="512" rx="118" fill="url(#bg)"/>
+  <!-- Fork (left) -->
+  <g fill="#FFF9F2">
+    <rect x="86" y="138" width="9" height="70" rx="4.5"/>
+    <rect x="101" y="138" width="9" height="70" rx="4.5"/>
+    <rect x="116" y="138" width="9" height="70" rx="4.5"/>
+    <path d="M86 196 Q86 226 105.5 232 L105.5 364 Q105.5 378 96 378 L96 378 Q115 378 115 364 L115 232 Q125 226 125 196 Z"/>
+    <rect x="97" y="218" width="17" height="160" rx="8.5"/>
   </g>
+  <!-- Knife (right) -->
+  <g fill="#FFF9F2">
+    <path d="M402 138 C422 138 428 170 426 234 L416 254 L416 368 C416 374 411 378 405 378 C399 378 395 374 395 368 L395 148 C395 142 398 138 402 138 Z"/>
+  </g>
+  <!-- Plate -->
+  <circle cx="256" cy="260" r="128" fill="#B84B28" fill-opacity="0.18"/>
+  <circle cx="256" cy="254" r="126" fill="url(#plate)"/>
+  <circle cx="256" cy="254" r="94" fill="none" stroke="#E8DFD5" stroke-width="5"/>
+  <!-- Colorful meal motif inside plate -->
+  <circle cx="256" cy="254" r="66" fill="#FAD274"/>
+  <circle cx="248" cy="248" r="48" fill="none" stroke="#E9AA3B" stroke-width="8" stroke-dasharray="28 14"/>
+  <!-- Fresh basil leaves -->
+  <path d="M254 252 C232 222 260 194 286 202 C288 228 272 250 254 252 Z" fill="#3FA34D"/>
+  <path d="M252 254 C224 250 208 268 216 286 C238 286 252 272 252 254 Z" fill="#52B75B"/>
+  <!-- Cherry tomato -->
+  <circle cx="284" cy="272" r="21" fill="#E6392E"/>
+  <circle cx="277" cy="265" r="5" fill="#FF9A8B" fill-opacity="0.7"/>
+  <!-- Lemon wedge -->
+  <path d="M294 318 A44 44 0 0 0 336 276 L294 276 Z" fill="#FACC15"/>
 </svg>

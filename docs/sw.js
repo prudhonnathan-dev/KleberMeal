@@ -1,4 +1,4 @@
-const CACHE_NAME = "kleber-menu-v4";
+const CACHE_NAME = "kleber-menu-v5";
 const APP_SHELL = [
   "./",
   "./index.html",

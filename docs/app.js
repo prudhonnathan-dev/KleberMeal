@@ -84,10 +84,13 @@
     notifyModal: document.getElementById("notify-modal"),
     notifyBackdrop: document.getElementById("notify-modal-backdrop"),
     btnNotifyClose: document.getElementById("btn-notify-close"),
+    notifyLiveBadge: document.getElementById("notify-live-badge"),
     notifyIosHint: document.getElementById("notify-ios-hint"),
     notifyModeSwitch: document.getElementById("notify-mode-switch"),
     notifySingleTimes: document.getElementById("notify-single-times"),
     notifySplitTimes: document.getElementById("notify-split-times"),
+    singleTimePresets: document.getElementById("single-time-presets"),
+    singleTimeDisplay: document.getElementById("single-time-display"),
     inputSingleTime: document.getElementById("input-single-time"),
     inputMidiTime: document.getElementById("input-midi-time"),
     inputSoirTime: document.getElementById("input-soir-time"),
@@ -1141,13 +1144,17 @@
     els.notifyStatus.className = `notify-status ${toneClass}`;
   }
 
-  function summarizeServiceForNotif(svc) {
+  function formatTimeFr(hhmm) {
+    if (!hhmm || !hhmm.includes(":")) return "07h25";
+    const [h, m] = hhmm.split(":");
+    return `${h}h${m}`;
+  }
+
+  function summarizeMainForNotif(svc) {
     if (!svc) return "";
-    const parts = [];
-    if (svc.plats && svc.plats.length) parts.push(svc.plats.join(", "));
-    else if (svc.entrees && svc.entrees.length) parts.push(svc.entrees.join(", "));
-    if (svc.desserts && svc.desserts.length) parts.push(svc.desserts.join(", "));
-    return parts.join(" · ");
+    if (svc.plats && svc.plats.length) return svc.plats.join(", ");
+    if (svc.entrees && svc.entrees.length) return svc.entrees.join(", ");
+    return "";
   }
 
   function buildSampleNotificationContent() {
@@ -1157,9 +1164,9 @@
 
     if (!day) {
       return {
-        title: "KléberMeal · Menu du jour",
-        time: p.mode === "single" ? p.singleTime : p.midiTime,
-        body: "Midi : Poulet rôti, légumes · Dessert\nSoir : Risotto aux légumes · Compote",
+        title: "Menu du jour",
+        time: formatTimeFr(p.mode === "single" ? p.singleTime : p.midiTime),
+        body: "☀️ Midi · Poulet rôti, légumes\n🌙 Soir · Risotto aux légumes\n🍰 Mousse au chocolat · Compote",
       };
     }
 
@@ -1168,26 +1175,30 @@
       const svcKey = showMidi ? "midi" : "soir";
       const svc = day[svcKey] || {};
       const lines = [];
-      if (svc.entrees && svc.entrees.length) lines.push(`Entrée : ${svc.entrees.join(", ")}`);
-      if (svc.plats && svc.plats.length) lines.push(`Plat : ${svc.plats.join(", ")}`);
-      if (svc.desserts && svc.desserts.length) lines.push(`Dessert : ${svc.desserts.join(", ")}`);
-      const suffix =
-        p.enableMidi && p.enableSoir ? `\n(+ 2e rappel Soir à ${p.soirTime})` : "";
+      if (svc.entrees && svc.entrees.length) lines.push(`🥗 ${svc.entrees.join(", ")}`);
+      if (svc.plats && svc.plats.length) lines.push(`🍽️ ${svc.plats.join(", ")}`);
+      if (svc.desserts && svc.desserts.length) lines.push(`🍰 ${svc.desserts.join(", ")}`);
       return {
-        title: `KléberMeal · ${showMidi ? "Midi" : "Soir"} (${day.label} ${day.date_short})`,
-        time: showMidi ? p.midiTime : p.soirTime,
-        body: (lines.join("\n") || "Menu disponible dans l'appli.") + suffix,
+        title: `${showMidi ? "☀️ Midi" : "🌙 Soir"} · ${day.label} ${day.date_short}`,
+        time: formatTimeFr(showMidi ? p.midiTime : p.soirTime),
+        body: lines.join("\n") || "Menu disponible dans l'appli.",
       };
     }
 
-    const midiLine = summarizeServiceForNotif(day.midi);
-    const soirLine = summarizeServiceForNotif(day.soir);
+    const midiMain = summarizeMainForNotif(day.midi);
+    const soirMain = summarizeMainForNotif(day.soir);
+    const desserts = [
+      ...((day.midi && day.midi.desserts) || []),
+      ...((day.soir && day.soir.desserts) || []),
+    ].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+
     const lines = [];
-    if (midiLine) lines.push(`Midi : ${midiLine}`);
-    if (soirLine) lines.push(`Soir : ${soirLine}`);
+    if (midiMain) lines.push(`☀️ Midi · ${midiMain}`);
+    if (soirMain) lines.push(`🌙 Soir · ${soirMain}`);
+    if (desserts.length) lines.push(`🍰 ${desserts.join(" · ")}`);
     return {
-      title: `KléberMeal · ${day.label} ${day.date_short}`,
-      time: p.singleTime,
+      title: `Menu du ${day.label.toLowerCase()} ${day.date_short}`,
+      time: formatTimeFr(p.singleTime),
       body: lines.join("\n") || "Menu disponible dans l'appli.",
     };
   }
@@ -1197,6 +1208,7 @@
     const isSingle = p.mode === "single";
 
     els.notifyIosHint.hidden = !isIosNonStandalone();
+    els.notifyLiveBadge.hidden = !state.pushSubscribed;
 
     els.notifyModeSwitch.querySelectorAll("[data-notify-mode]").forEach((btn) => {
       const active = btn.dataset.notifyMode === p.mode;
@@ -1211,6 +1223,15 @@
     els.inputSoirTime.value = p.soirTime || "17:00";
     els.checkMidiEnabled.checked = p.enableMidi !== false;
     els.checkSoirEnabled.checked = p.enableSoir !== false;
+
+    if (els.singleTimeDisplay) {
+      els.singleTimeDisplay.textContent = `Chaque jour actif à ${formatTimeFr(p.singleTime)}`;
+    }
+    if (els.singleTimePresets) {
+      els.singleTimePresets.querySelectorAll("[data-preset-time]").forEach((btn) => {
+        btn.classList.toggle("is-selected", btn.dataset.presetTime === p.singleTime);
+      });
+    }
 
     els.notifyDays.querySelectorAll("[data-notify-day]").forEach((btn) => {
       const dayNum = Number(btn.dataset.notifyDay);
@@ -1229,8 +1250,8 @@
     els.notifyActiveDot.hidden = !state.pushSubscribed;
     els.btnNotifyDisable.hidden = !state.pushSubscribed;
     els.btnNotifySave.textContent = state.pushSubscribed
-      ? "Mettre à jour les horaires"
-      : "Activer les rappels";
+      ? "Enregistrer mes horaires"
+      : "Activer mes rappels";
 
     const ntfyTopic = (getAppConfig().ntfyTopic || "").trim();
     if (ntfyTopic) {
@@ -1494,6 +1515,16 @@
         renderNotifyModalState();
       });
     });
+
+    if (els.singleTimePresets) {
+      els.singleTimePresets.querySelectorAll("[data-preset-time]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.notifyPrefs.singleTime = btn.dataset.presetTime;
+          saveNotifyPrefsLocal();
+          renderNotifyModalState();
+        });
+      });
+    }
 
     els.inputSingleTime.addEventListener("change", () => {
       state.notifyPrefs.singleTime = els.inputSingleTime.value || "07:25";

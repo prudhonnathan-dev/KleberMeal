@@ -127,56 +127,48 @@ async function removeSubscription(kv, subId) {
   await kv.delete(`sub:${subId}`);
 }
 
-function summarizeServiceLine(serviceObj) {
+function summarizeMainDishes(serviceObj) {
   if (!serviceObj) return "";
-  const parts = [];
-  if (serviceObj.plats?.length) parts.push(serviceObj.plats.join(", "));
-  else if (serviceObj.entrees?.length) parts.push(serviceObj.entrees.join(", "));
-  if (serviceObj.desserts?.length) parts.push(serviceObj.desserts.join(", "));
-  return parts.join(" · ");
+  if (serviceObj.plats?.length) return serviceObj.plats.join(", ");
+  if (serviceObj.entrees?.length) return serviceObj.entrees.join(", ");
+  return "";
 }
 
 function formatNotificationForDay(day, scope, appUrl) {
-  const midiText = summarizeServiceLine(day.midi);
-  const soirText = summarizeServiceLine(day.soir);
   const baseUrl = appUrl.endsWith("/") ? appUrl : `${appUrl}/`;
 
-  if (scope === "midi") {
-    if (!midiText) return null;
+  if (scope === "midi" || scope === "soir") {
+    const isMidi = scope === "midi";
+    const svc = isMidi ? day.midi : day.soir;
     const lines = [];
-    if (day.midi?.entrees?.length) lines.push(`Entrée : ${day.midi.entrees.join(", ")}`);
-    if (day.midi?.plats?.length) lines.push(`Plat : ${day.midi.plats.join(", ")}`);
-    if (day.midi?.desserts?.length) lines.push(`Dessert : ${day.midi.desserts.join(", ")}`);
+    if (svc?.entrees?.length) lines.push(`🥗 ${svc.entrees.join(", ")}`);
+    if (svc?.plats?.length) lines.push(`🍽️ ${svc.plats.join(", ")}`);
+    if (svc?.desserts?.length) lines.push(`🍰 ${svc.desserts.join(", ")}`);
+    if (!lines.length) return null;
     return {
-      title: `KléberMeal · Midi (${day.label} ${day.date_short})`,
+      title: `${isMidi ? "☀️ Midi" : "🌙 Soir"} · ${day.label} ${day.date_short}`,
       body: lines.join("\n"),
-      tag: `klebermeal-${day.date}-midi`,
-      url: `${baseUrl}?service=midi`,
+      tag: `klebermeal-${day.date}-${scope}`,
+      url: `${baseUrl}?service=${scope}`,
     };
   }
 
-  if (scope === "soir") {
-    if (!soirText) return null;
-    const lines = [];
-    if (day.soir?.entrees?.length) lines.push(`Entrée : ${day.soir.entrees.join(", ")}`);
-    if (day.soir?.plats?.length) lines.push(`Plat : ${day.soir.plats.join(", ")}`);
-    if (day.soir?.desserts?.length) lines.push(`Dessert : ${day.soir.desserts.join(", ")}`);
-    return {
-      title: `KléberMeal · Soir (${day.label} ${day.date_short})`,
-      body: lines.join("\n"),
-      tag: `klebermeal-${day.date}-soir`,
-      url: `${baseUrl}?service=soir`,
-    };
-  }
+  // Combined "both" notification — concise 3-line lock-screen layout
+  const midiMain = summarizeMainDishes(day.midi);
+  const soirMain = summarizeMainDishes(day.soir);
+  const desserts = [
+    ...(day.midi?.desserts || []),
+    ...(day.soir?.desserts || []),
+  ].filter((v, i, arr) => v && arr.indexOf(v) === i);
 
-  // Combined "both" notification
   const lines = [];
-  if (midiText) lines.push(`Midi : ${midiText}`);
-  if (soirText) lines.push(`Soir : ${soirText}`);
+  if (midiMain) lines.push(`☀️ Midi · ${midiMain}`);
+  if (soirMain) lines.push(`🌙 Soir · ${soirMain}`);
+  if (desserts.length) lines.push(`🍰 ${desserts.join(" · ")}`);
   if (!lines.length) return null;
 
   return {
-    title: `KléberMeal · ${day.label} ${day.date_short}`,
+    title: `Menu du ${day.label.toLowerCase()} ${day.date_short}`,
     body: lines.join("\n"),
     tag: `klebermeal-${day.date}-both`,
     url: baseUrl,

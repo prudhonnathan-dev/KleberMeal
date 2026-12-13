@@ -42,60 +42,54 @@ def find_day(menu_data: dict[str, Any], iso_date: str, force_latest: bool = Fals
     return None
 
 
-def summarize_service(svc: dict[str, Any] | None) -> str:
+def summarize_main(svc: dict[str, Any] | None) -> str:
     if not svc:
         return ""
-    parts: list[str] = []
     if svc.get("plats"):
-        parts.append(", ".join(svc["plats"]))
-    elif svc.get("entrees"):
-        parts.append(", ".join(svc["entrees"]))
-    if svc.get("desserts"):
-        parts.append(", ".join(svc["desserts"]))
-    return " · ".join(parts)
+        return ", ".join(svc["plats"])
+    if svc.get("entrees"):
+        return ", ".join(svc["entrees"])
+    return ""
 
 
 def build_message(day: dict[str, Any], mode: str, app_url: str) -> tuple[str, str, str] | None:
     base_url = app_url if app_url.endswith("/") else f"{app_url}/"
     label = f"{day['label']} {day['date_short']}"
 
-    if mode == "midi":
-        svc = day.get("midi") or {}
+    if mode in ("midi", "soir"):
+        is_midi = mode == "midi"
+        svc = day.get(mode) or {}
         lines = []
         if svc.get("entrees"):
-            lines.append(f"Entrée : {', '.join(svc['entrees'])}")
+            lines.append(f"🥗 {', '.join(svc['entrees'])}")
         if svc.get("plats"):
-            lines.append(f"Plat : {', '.join(svc['plats'])}")
+            lines.append(f"🍽️ {', '.join(svc['plats'])}")
         if svc.get("desserts"):
-            lines.append(f"Dessert : {', '.join(svc['desserts'])}")
+            lines.append(f"🍰 {', '.join(svc['desserts'])}")
         if not lines:
             return None
-        return (f"KléberMeal · Midi ({label})", "\n".join(lines), f"{base_url}?service=midi")
-
-    if mode == "soir":
-        svc = day.get("soir") or {}
-        lines = []
-        if svc.get("entrees"):
-            lines.append(f"Entrée : {', '.join(svc['entrees'])}")
-        if svc.get("plats"):
-            lines.append(f"Plat : {', '.join(svc['plats'])}")
-        if svc.get("desserts"):
-            lines.append(f"Dessert : {', '.join(svc['desserts'])}")
-        if not lines:
-            return None
-        return (f"KléberMeal · Soir ({label})", "\n".join(lines), f"{base_url}?service=soir")
+        prefix = "☀️ Midi" if is_midi else "🌙 Soir"
+        return (f"{prefix} · {label}", "\n".join(lines), f"{base_url}?service={mode}")
 
     # mode == "both"
-    midi_line = summarize_service(day.get("midi"))
-    soir_line = summarize_service(day.get("soir"))
+    midi_main = summarize_main(day.get("midi"))
+    soir_main = summarize_main(day.get("soir"))
+    desserts: list[str] = []
+    for svc_key in ("midi", "soir"):
+        for item in (day.get(svc_key) or {}).get("desserts") or []:
+            if item and item not in desserts:
+                desserts.append(item)
+
     lines = []
-    if midi_line:
-        lines.append(f"Midi : {midi_line}")
-    if soir_line:
-        lines.append(f"Soir : {soir_line}")
+    if midi_main:
+        lines.append(f"☀️ Midi · {midi_main}")
+    if soir_main:
+        lines.append(f"🌙 Soir · {soir_main}")
+    if desserts:
+        lines.append(f"🍰 {' · '.join(desserts)}")
     if not lines:
         return None
-    return (f"KléberMeal · {label}", "\n".join(lines), base_url)
+    return (f"Menu du {day['label'].lower()} {day['date_short']}", "\n".join(lines), base_url)
 
 
 def main() -> int:
