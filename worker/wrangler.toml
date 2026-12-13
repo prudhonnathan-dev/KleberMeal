@@ -1,0 +1,18 @@
+name = "klebermeal-push"
+main = "src/index.js"
+compatibility_date = "2025-05-01"
+
+[vars]
+MENU_URL = "https://prudhonnathan-dev.github.io/KleberMeal/menu.json"
+APP_URL = "https://prudhonnathan-dev.github.io/KleberMeal/"
+ALLOWED_ORIGIN = "https://prudhonnathan-dev.github.io"
+
+# Déclenchement chaque minute pour envoyer les notifications à l'heure exacte (ex. 07:25 Europe/Paris)
+[triggers]
+crons = ["* * * * *"]
+
+# À créer une seule fois avec : npx wrangler kv namespace create SUBSCRIPTIONS
+# Puis collez l'id retourné ci-dessous avant de lancer `npx wrangler deploy`.
+[[kv_namespaces]]
+binding = "SUBSCRIPTIONS"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

@@ -1,0 +1,15 @@
+{
+  "name": "klebermeal-push",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker gratuit pour les notifications Web Push quotidiennes de KléberMeal",
+  "scripts": {
+    "generate-vapid": "node scripts/generate-vapid.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^3.100.0"
+  }
+}

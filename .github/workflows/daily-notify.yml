@@ -1,0 +1,76 @@
+name: Notification quotidienne ntfy (optionnel)
+
+on:
+  schedule:
+    # Matin ~07h25 heure de Paris (UTC+2 l'été -> 05:25 UTC, UTC+1 l'hiver -> 06:25 UTC)
+    # Le script filtre automatiquement sur l'heure de Paris pour n'envoyer qu'une seule fois.
+    - cron: "25 5 * * 1-5"
+    - cron: "25 6 * * 1-5"
+    # Soir ~17h00 heure de Paris (uniquement si la variable de dépôt NTFY_MODE=split est définie)
+    - cron: "0 15 * * 1-5"
+    - cron: "0 16 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Contenu de la notification"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - midi
+          - soir
+      force_latest:
+        description: "Tester avec le dernier menu disponible même hors jour scolaire"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer requests
+        run: pip install -q requests
+
+      - name: Envoyer la notification ntfy
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          NTFY_MODE: ${{ vars.NTFY_MODE }}
+          APP_URL: "https://prudhonnathan-dev.github.io/KleberMeal/"
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            EXTRA=""
+            if [ "${{ inputs.force_latest }}" = "true" ]; then
+              EXTRA="--force-latest"
+            fi
+            python scripts/send_ntfy.py --mode "${{ inputs.mode }}" $EXTRA
+            exit 0
+          fi
+
+          CRON="${{ github.event.schedule }}"
+          if [ "$CRON" = "25 5 * * 1-5" ] || [ "$CRON" = "25 6 * * 1-5" ]; then
+            if [ "$NTFY_MODE" = "split" ]; then
+              python scripts/send_ntfy.py --mode midi --expect-paris-hour 7
+            else
+              python scripts/send_ntfy.py --mode both --expect-paris-hour 7
+            fi
+          elif [ "$CRON" = "0 15 * * 1-5" ] || [ "$CRON" = "0 16 * * 1-5" ]; then
+            if [ "$NTFY_MODE" = "split" ]; then
+              python scripts/send_ntfy.py --mode soir --expect-paris-hour 17
+            else
+              echo "Mode combiné actif (NTFY_MODE != split) — créneau soir ignoré."
+            fi
+          fi

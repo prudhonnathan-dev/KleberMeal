@@ -4,6 +4,7 @@
   const MENU_URL = "./menu.json";
   const PARIS_TZ = "Europe/Paris";
   const THEME_STORAGE_KEY = "klebermeal_theme";
+  const NOTIFY_STORAGE_KEY = "klebermeal_notify_prefs";
   const DESKTOP_MQ = window.matchMedia("(min-width: 960px)");
 
   const state = {
@@ -16,6 +17,18 @@
     weekFilterTouched: false,
     zoomPercent: 100,
     parisNow: null,
+    swRegistration: null,
+    pushSubscribed: false,
+    notifyPrefs: {
+      mode: "single", // "single" | "split"
+      singleTime: "07:25",
+      midiTime: "07:25",
+      soirTime: "17:00",
+      enableMidi: true,
+      enableSoir: true,
+      days: [1, 2, 3, 4, 5],
+      workerUrl: "",
+    },
   };
 
   const els = {
@@ -25,6 +38,8 @@
     btnViewDay: document.getElementById("btn-view-day"),
     btnViewWeek: document.getElementById("btn-view-week"),
     btnViewOriginal: document.getElementById("btn-view-original"),
+    btnNotifyOpen: document.getElementById("btn-notify-open"),
+    notifyActiveDot: document.getElementById("notify-active-dot"),
     btnThemeToggle: document.getElementById("btn-theme-toggle"),
     dayView: document.getElementById("day-view"),
     weekView: document.getElementById("week-view"),
@@ -66,6 +81,29 @@
     btnZoomOut: document.getElementById("btn-zoom-out"),
     btnZoomReset: document.getElementById("btn-zoom-reset"),
     btnZoomClose: document.getElementById("btn-zoom-close"),
+    notifyModal: document.getElementById("notify-modal"),
+    notifyBackdrop: document.getElementById("notify-modal-backdrop"),
+    btnNotifyClose: document.getElementById("btn-notify-close"),
+    notifyIosHint: document.getElementById("notify-ios-hint"),
+    notifyModeSwitch: document.getElementById("notify-mode-switch"),
+    notifySingleTimes: document.getElementById("notify-single-times"),
+    notifySplitTimes: document.getElementById("notify-split-times"),
+    inputSingleTime: document.getElementById("input-single-time"),
+    inputMidiTime: document.getElementById("input-midi-time"),
+    inputSoirTime: document.getElementById("input-soir-time"),
+    checkMidiEnabled: document.getElementById("check-midi-enabled"),
+    checkSoirEnabled: document.getElementById("check-soir-enabled"),
+    notifyDays: document.getElementById("notify-days"),
+    previewTitle: document.getElementById("preview-title"),
+    previewTime: document.getElementById("preview-time"),
+    previewBody: document.getElementById("preview-body"),
+    notifyStatus: document.getElementById("notify-status"),
+    btnNotifySave: document.getElementById("btn-notify-save"),
+    btnNotifyTest: document.getElementById("btn-notify-test"),
+    btnNotifyDisable: document.getElementById("btn-notify-disable"),
+    notifySetupDetails: document.getElementById("notify-setup-details"),
+    inputWorkerUrl: document.getElementById("input-worker-url"),
+    ntfyTopicLink: document.getElementById("ntfy-topic-link"),
   };
 
   /* ------------------------------------------------------------------------
@@ -966,11 +1004,17 @@
         if (e.key === "Escape") closeZoomModal();
         return;
       }
+      if (!els.notifyModal.hidden) {
+        if (e.key === "Escape") closeNotifyModal();
+        return;
+      }
       if (state.viewMode === "day") {
         if (e.key === "ArrowLeft") shiftDay(-1);
         if (e.key === "ArrowRight") shiftDay(1);
       }
     });
+
+    bindNotificationEvents();
 
     let touchStartX = 0;
     let touchStartY = 0;
@@ -1011,16 +1055,514 @@
     updateOnlineStatus();
   }
 
+  /* ------------------------------------------------------------------------
+     Daily Reminders & Native Web Push (VAPID + Cloudflare Worker + ntfy)
+     ------------------------------------------------------------------------ */
+
+  function getAppConfig() {
+    return (typeof window !== "undefined" && window.KLEBERMEAL_CONFIG) || {};
+  }
+
+  function getEffectiveWorkerUrl() {
+    const fromInput = (state.notifyPrefs.workerUrl || "").trim();
+    const fromConfig = (getAppConfig().pushApiUrl || "").trim();
+    const chosen = fromInput || fromConfig;
+    return chosen ? chosen.replace(/\/+$/, "") : "";
+  }
+
+  function loadNotifyPrefs() {
+    try {
+      const raw = localStorage.getItem(NOTIFY_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.notifyPrefs = {
+          ...state.notifyPrefs,
+          ...parsed,
+          days:
+            Array.isArray(parsed.days) && parsed.days.length
+              ? parsed.days.map(Number)
+              : [1, 2, 3, 4, 5],
+        };
+      }
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    const cfgUrl = (getAppConfig().pushApiUrl || "").trim();
+    if (!state.notifyPrefs.workerUrl && cfgUrl) {
+      state.notifyPrefs.workerUrl = cfgUrl;
+    }
+  }
+
+  function saveNotifyPrefsLocal() {
+    try {
+      localStorage.setItem(NOTIFY_STORAGE_KEY, JSON.stringify(state.notifyPrefs));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; i += 1) {
+      out[i] = rawData.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function isIosNonStandalone() {
+    const ua = navigator.userAgent || "";
+    const isIos =
+      /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    return isIos && !isStandalone;
+  }
+
+  function setNotifyStatus(message, tone = "info") {
+    if (!message) {
+      els.notifyStatus.hidden = true;
+      els.notifyStatus.textContent = "";
+      els.notifyStatus.className = "notify-status";
+      return;
+    }
+    els.notifyStatus.hidden = false;
+    els.notifyStatus.textContent = message;
+    const toneClass =
+      tone === "success"
+        ? "is-success"
+        : tone === "error"
+          ? "is-error"
+          : "is-warn";
+    els.notifyStatus.className = `notify-status ${toneClass}`;
+  }
+
+  function summarizeServiceForNotif(svc) {
+    if (!svc) return "";
+    const parts = [];
+    if (svc.plats && svc.plats.length) parts.push(svc.plats.join(", "));
+    else if (svc.entrees && svc.entrees.length) parts.push(svc.entrees.join(", "));
+    if (svc.desserts && svc.desserts.length) parts.push(svc.desserts.join(", "));
+    return parts.join(" · ");
+  }
+
+  function buildSampleNotificationContent() {
+    const week = getCurrentWeek();
+    const day = getCurrentDay(week);
+    const p = state.notifyPrefs;
+
+    if (!day) {
+      return {
+        title: "KléberMeal · Menu du jour",
+        time: p.mode === "single" ? p.singleTime : p.midiTime,
+        body: "Midi : Poulet rôti, légumes · Dessert\nSoir : Risotto aux légumes · Compote",
+      };
+    }
+
+    if (p.mode === "split") {
+      const showMidi = p.enableMidi || !p.enableSoir;
+      const svcKey = showMidi ? "midi" : "soir";
+      const svc = day[svcKey] || {};
+      const lines = [];
+      if (svc.entrees && svc.entrees.length) lines.push(`Entrée : ${svc.entrees.join(", ")}`);
+      if (svc.plats && svc.plats.length) lines.push(`Plat : ${svc.plats.join(", ")}`);
+      if (svc.desserts && svc.desserts.length) lines.push(`Dessert : ${svc.desserts.join(", ")}`);
+      const suffix =
+        p.enableMidi && p.enableSoir ? `\n(+ 2e rappel Soir à ${p.soirTime})` : "";
+      return {
+        title: `KléberMeal · ${showMidi ? "Midi" : "Soir"} (${day.label} ${day.date_short})`,
+        time: showMidi ? p.midiTime : p.soirTime,
+        body: (lines.join("\n") || "Menu disponible dans l'appli.") + suffix,
+      };
+    }
+
+    const midiLine = summarizeServiceForNotif(day.midi);
+    const soirLine = summarizeServiceForNotif(day.soir);
+    const lines = [];
+    if (midiLine) lines.push(`Midi : ${midiLine}`);
+    if (soirLine) lines.push(`Soir : ${soirLine}`);
+    return {
+      title: `KléberMeal · ${day.label} ${day.date_short}`,
+      time: p.singleTime,
+      body: lines.join("\n") || "Menu disponible dans l'appli.",
+    };
+  }
+
+  function renderNotifyModalState() {
+    const p = state.notifyPrefs;
+    const isSingle = p.mode === "single";
+
+    els.notifyIosHint.hidden = !isIosNonStandalone();
+
+    els.notifyModeSwitch.querySelectorAll("[data-notify-mode]").forEach((btn) => {
+      const active = btn.dataset.notifyMode === p.mode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    els.notifySingleTimes.hidden = !isSingle;
+    els.notifySplitTimes.hidden = isSingle;
+    els.inputSingleTime.value = p.singleTime || "07:25";
+    els.inputMidiTime.value = p.midiTime || "07:25";
+    els.inputSoirTime.value = p.soirTime || "17:00";
+    els.checkMidiEnabled.checked = p.enableMidi !== false;
+    els.checkSoirEnabled.checked = p.enableSoir !== false;
+
+    els.notifyDays.querySelectorAll("[data-notify-day]").forEach((btn) => {
+      const dayNum = Number(btn.dataset.notifyDay);
+      const selected = p.days.includes(dayNum);
+      btn.classList.toggle("is-selected", selected);
+      btn.setAttribute("aria-pressed", String(selected));
+    });
+
+    els.inputWorkerUrl.value = p.workerUrl || getAppConfig().pushApiUrl || "";
+
+    const preview = buildSampleNotificationContent();
+    els.previewTitle.textContent = preview.title;
+    els.previewTime.textContent = preview.time;
+    els.previewBody.textContent = preview.body;
+
+    els.notifyActiveDot.hidden = !state.pushSubscribed;
+    els.btnNotifyDisable.hidden = !state.pushSubscribed;
+    els.btnNotifySave.textContent = state.pushSubscribed
+      ? "Mettre à jour les horaires"
+      : "Activer les rappels";
+
+    const ntfyTopic = (getAppConfig().ntfyTopic || "").trim();
+    if (ntfyTopic) {
+      els.ntfyTopicLink.hidden = false;
+      els.ntfyTopicLink.href = `https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`;
+    } else {
+      els.ntfyTopicLink.hidden = true;
+    }
+  }
+
+  function openNotifyModal() {
+    setNotifyStatus("");
+    renderNotifyModalState();
+    els.notifyModal.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeNotifyModal() {
+    els.notifyModal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  async function ensureSwRegistration() {
+    if (!("serviceWorker" in navigator)) return null;
+    if (state.swRegistration) return state.swRegistration;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      state.swRegistration = reg;
+      return reg;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  async function checkExistingPushSubscription() {
+    const reg = await ensureSwRegistration();
+    if (!reg || !reg.pushManager) return;
+    try {
+      const sub = await reg.pushManager.getSubscription();
+      state.pushSubscribed = Boolean(sub);
+      els.notifyActiveDot.hidden = !state.pushSubscribed;
+    } catch (_err) {
+      state.pushSubscribed = false;
+    }
+  }
+
+  async function handleSaveNotifications() {
+    state.notifyPrefs.workerUrl = (els.inputWorkerUrl.value || "").trim();
+    saveNotifyPrefsLocal();
+
+    if (
+      state.notifyPrefs.mode === "split" &&
+      !state.notifyPrefs.enableMidi &&
+      !state.notifyPrefs.enableSoir
+    ) {
+      setNotifyStatus("Cochez au moins un service (Midi ou Soir).", "error");
+      return;
+    }
+
+    if (!("Notification" in window)) {
+      setNotifyStatus(
+        "Ce navigateur ne prend pas en charge les notifications Web Push. Sur iPhone, ajoutez d'abord KléberMeal à l'écran d'accueil.",
+        "error"
+      );
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      setNotifyStatus(
+        "Autorisation refusée. Réactivez les notifications pour KléberMeal dans les réglages de votre téléphone.",
+        "error"
+      );
+      return;
+    }
+
+    const workerUrl = getEffectiveWorkerUrl();
+    if (!workerUrl) {
+      els.notifySetupDetails.open = true;
+      setNotifyStatus(
+        "Préférences enregistrées localement et notifications autorisées ! Pour recevoir le rappel à l'heure précise quand l'appli est fermée, déployez le Cloudflare Worker gratuit (worker/) et collez son URL ci-dessous — ou utilisez l'alternative ntfy.",
+        "warn"
+      );
+      return;
+    }
+
+    const reg = await ensureSwRegistration();
+    if (!reg || !reg.pushManager) {
+      setNotifyStatus(
+        "Service Worker Push indisponible dans ce contexte (vérifiez que l'appli est ouverte en HTTPS ou installée sur l'écran d'accueil).",
+        "error"
+      );
+      return;
+    }
+
+    els.btnNotifySave.disabled = true;
+    setNotifyStatus("Connexion au serveur Push en cours…", "warn");
+
+    try {
+      let vapidPublicKey = (getAppConfig().vapidPublicKey || "").trim();
+      if (!vapidPublicKey) {
+        const keyResp = await fetch(`${workerUrl}/vapid-public-key`);
+        if (!keyResp.ok) throw new Error(`Serveur Push inaccessible (HTTP ${keyResp.status}).`);
+        const keyJson = await keyResp.json();
+        vapidPublicKey = keyJson.publicKey;
+      }
+      if (!vapidPublicKey) {
+        throw new Error("Clé publique VAPID introuvable sur le serveur Push.");
+      }
+
+      let subscription = await reg.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+        });
+      }
+
+      const subResp = await fetch(`${workerUrl}/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subscription: subscription.toJSON(),
+          schedule: {
+            mode: state.notifyPrefs.mode,
+            singleTime: state.notifyPrefs.singleTime,
+            midiTime: state.notifyPrefs.midiTime,
+            soirTime: state.notifyPrefs.soirTime,
+            enableMidi: state.notifyPrefs.enableMidi,
+            enableSoir: state.notifyPrefs.enableSoir,
+            days: state.notifyPrefs.days,
+          },
+        }),
+      });
+      if (!subResp.ok) {
+        const errData = await subResp.json().catch(() => ({}));
+        throw new Error(errData.error || `Erreur serveur (${subResp.status})`);
+      }
+
+      state.pushSubscribed = true;
+      renderNotifyModalState();
+
+      const summary =
+        state.notifyPrefs.mode === "single"
+          ? `Rappel quotidien activé à ${state.notifyPrefs.singleTime} (heure de Paris).`
+          : `Rappels activés (${[
+              state.notifyPrefs.enableMidi ? `Midi ${state.notifyPrefs.midiTime}` : null,
+              state.notifyPrefs.enableSoir ? `Soir ${state.notifyPrefs.soirTime}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}).`;
+      setNotifyStatus(summary, "success");
+    } catch (err) {
+      setNotifyStatus(`Impossible d'activer les rappels : ${err.message}`, "error");
+    } finally {
+      els.btnNotifySave.disabled = false;
+    }
+  }
+
+  async function handleTestNotification() {
+    if (!("Notification" in window)) {
+      setNotifyStatus(
+        "Notifications indisponibles ici (ajoutez l'appli à l'écran d'accueil sur iPhone).",
+        "error"
+      );
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      setNotifyStatus("Autorisez d'abord les notifications dans votre navigateur.", "error");
+      return;
+    }
+
+    const workerUrl = getEffectiveWorkerUrl();
+    const reg = await ensureSwRegistration();
+
+    // Prefer real end-to-end Web Push test when Worker is connected & subscribed
+    if (workerUrl && reg && reg.pushManager) {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        setNotifyStatus("Envoi d'une notification Push de test…", "warn");
+        try {
+          const scope =
+            state.notifyPrefs.mode === "split"
+              ? state.notifyPrefs.enableMidi
+                ? "midi"
+                : "soir"
+              : "both";
+          const resp = await fetch(`${workerUrl}/test`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ subscription: sub.toJSON(), scope }),
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          setNotifyStatus("Notification Push envoyée ! Vérifiez votre barre de notifications.", "success");
+          return;
+        } catch (err) {
+          setNotifyStatus(`Échec du test Push (${err.message}), envoi d'un aperçu local…`, "warn");
+        }
+      }
+    }
+
+    // Immediate local notification preview via Service Worker (works even before deploying Worker!)
+    const sample = buildSampleNotificationContent();
+    try {
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(sample.title, {
+          body: sample.body,
+          icon: "./icon-192.png",
+          badge: "./icon-192.png",
+          tag: "klebermeal-local-test",
+          data: { url: "./" },
+        });
+      } else {
+        new Notification(sample.title, {
+          body: sample.body,
+          icon: "./icon-192.png",
+        });
+      }
+      setNotifyStatus("Notification locale de test affichée !", "success");
+    } catch (err) {
+      setNotifyStatus(`Impossible d'afficher la notification : ${err.message}`, "error");
+    }
+  }
+
+  async function handleDisableNotifications() {
+    const workerUrl = getEffectiveWorkerUrl();
+    const reg = await ensureSwRegistration();
+    try {
+      if (reg && reg.pushManager) {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          if (workerUrl) {
+            await fetch(`${workerUrl}/unsubscribe`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ endpoint: sub.endpoint }),
+            }).catch(() => {});
+          }
+          await sub.unsubscribe();
+        }
+      }
+      state.pushSubscribed = false;
+      renderNotifyModalState();
+      setNotifyStatus("Rappels quotidiens désactivés sur cet appareil.", "warn");
+    } catch (err) {
+      setNotifyStatus(`Erreur lors de la désactivation : ${err.message}`, "error");
+    }
+  }
+
+  function bindNotificationEvents() {
+    els.btnNotifyOpen.addEventListener("click", openNotifyModal);
+    els.btnNotifyClose.addEventListener("click", closeNotifyModal);
+    els.notifyBackdrop.addEventListener("click", closeNotifyModal);
+
+    els.notifyModeSwitch.querySelectorAll("[data-notify-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.notifyPrefs.mode = btn.dataset.notifyMode;
+        saveNotifyPrefsLocal();
+        renderNotifyModalState();
+      });
+    });
+
+    els.inputSingleTime.addEventListener("change", () => {
+      state.notifyPrefs.singleTime = els.inputSingleTime.value || "07:25";
+      saveNotifyPrefsLocal();
+      renderNotifyModalState();
+    });
+    els.inputMidiTime.addEventListener("change", () => {
+      state.notifyPrefs.midiTime = els.inputMidiTime.value || "07:25";
+      saveNotifyPrefsLocal();
+      renderNotifyModalState();
+    });
+    els.inputSoirTime.addEventListener("change", () => {
+      state.notifyPrefs.soirTime = els.inputSoirTime.value || "17:00";
+      saveNotifyPrefsLocal();
+      renderNotifyModalState();
+    });
+    els.checkMidiEnabled.addEventListener("change", () => {
+      state.notifyPrefs.enableMidi = els.checkMidiEnabled.checked;
+      saveNotifyPrefsLocal();
+      renderNotifyModalState();
+    });
+    els.checkSoirEnabled.addEventListener("change", () => {
+      state.notifyPrefs.enableSoir = els.checkSoirEnabled.checked;
+      saveNotifyPrefsLocal();
+      renderNotifyModalState();
+    });
+
+    els.notifyDays.querySelectorAll("[data-notify-day]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dayNum = Number(btn.dataset.notifyDay);
+        const set = new Set(state.notifyPrefs.days);
+        if (set.has(dayNum)) {
+          if (set.size > 1) set.delete(dayNum);
+        } else {
+          set.add(dayNum);
+        }
+        state.notifyPrefs.days = [...set].sort((a, b) => a - b);
+        saveNotifyPrefsLocal();
+        renderNotifyModalState();
+      });
+    });
+
+    els.inputWorkerUrl.addEventListener("change", () => {
+      state.notifyPrefs.workerUrl = (els.inputWorkerUrl.value || "").trim();
+      saveNotifyPrefsLocal();
+    });
+
+    els.btnNotifySave.addEventListener("click", handleSaveNotifications);
+    els.btnNotifyTest.addEventListener("click", handleTestNotification);
+    els.btnNotifyDisable.addEventListener("click", handleDisableNotifications);
+  }
+
   function registerServiceWorker() {
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker
+          .register("./sw.js")
+          .then((reg) => {
+            state.swRegistration = reg;
+            checkExistingPushSubscription();
+          })
+          .catch(() => {});
       });
     }
   }
 
   async function init() {
     initTheme();
+    loadNotifyPrefs();
     bindEvents();
     registerServiceWorker();
     state.parisNow = getParisNow();
@@ -1034,8 +1576,15 @@
       const initial = pickInitialSelection(data.weeks || [], state.parisNow);
       state.selectedWeekId = initial.weekId;
       state.selectedDayKey = initial.dayKey;
-      state.selectedService = initial.service;
-      state.weekFilter = DESKTOP_MQ.matches ? "both" : initial.service;
+
+      const serviceParam = new URLSearchParams(window.location.search).get("service");
+      if (serviceParam === "midi" || serviceParam === "soir") {
+        state.selectedService = serviceParam;
+      } else {
+        state.selectedService = initial.service;
+      }
+
+      state.weekFilter = DESKTOP_MQ.matches ? "both" : state.selectedService;
 
       renderAll();
     } catch (_err) {

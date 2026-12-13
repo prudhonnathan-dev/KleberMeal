@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="KléberMeal">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -63,21 +63,37 @@
         </button>
       </div>
 
-      <button
-        type="button"
-        id="btn-theme-toggle"
-        class="theme-toggle-btn"
-        aria-label="Basculer entre le thème clair et le thème sombre"
-        title="Changer de thème"
-      >
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-        </svg>
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-        </svg>
-      </button>
+      <div class="header-icon-group">
+        <button
+          type="button"
+          id="btn-notify-open"
+          class="icon-circle-btn"
+          aria-label="Configurer les notifications quotidiennes"
+          title="Rappels quotidiens"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+          </svg>
+          <span id="notify-active-dot" class="notify-active-dot" hidden></span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-theme-toggle"
+          class="icon-circle-btn theme-toggle-btn"
+          aria-label="Basculer entre le thème clair et le thème sombre"
+          title="Changer de thème"
+        >
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -235,6 +251,153 @@
     </div>
   </div>
 
+  <!-- Daily Notifications Modal -->
+  <div id="notify-modal" class="sheet-modal" hidden role="dialog" aria-modal="true" aria-labelledby="notify-modal-title">
+    <div class="sheet-modal-backdrop" id="notify-modal-backdrop"></div>
+    <div class="sheet-modal-panel">
+      <div class="sheet-modal-head">
+        <div>
+          <h2 id="notify-modal-title">Rappels quotidiens</h2>
+          <p class="day-subtitle">Recevez le menu du jour directement sur votre téléphone</p>
+        </div>
+        <button type="button" id="btn-notify-close" class="icon-circle-btn" aria-label="Fermer les réglages de notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-modal-body">
+        <div id="notify-ios-hint" class="notify-callout notify-callout--info" hidden>
+          <strong>Sur iPhone / iPad :</strong> ajoutez d'abord KléberMeal à l'écran d'accueil
+          (<em>Partager → Sur l'écran d'accueil</em>), puis ouvrez l'icône pour activer les notifications natives.
+        </div>
+
+        <!-- Mode: 1 single reminder or 2 separate Midi / Soir reminders -->
+        <div class="notify-field">
+          <span class="notify-label">Format des rappels</span>
+          <div id="notify-mode-switch" class="notify-segmented" role="tablist" aria-label="Format des notifications">
+            <button type="button" class="notify-seg-btn is-active" role="tab" aria-selected="true" data-notify-mode="single">
+              1 rappel complet
+            </button>
+            <button type="button" class="notify-seg-btn" role="tab" aria-selected="false" data-notify-mode="split">
+              2 rappels (Midi / Soir)
+            </button>
+          </div>
+        </div>
+
+        <!-- Time pickers -->
+        <div id="notify-single-times" class="notify-time-grid">
+          <label class="time-row">
+            <span class="time-row-info">
+              <strong>Menu du jour (Midi + Soir)</strong>
+              <span>Heure de Paris</span>
+            </span>
+            <input type="time" id="input-single-time" class="time-input" value="07:25">
+          </label>
+        </div>
+
+        <div id="notify-split-times" class="notify-time-grid" hidden>
+          <label class="time-row">
+            <span class="time-row-check">
+              <input type="checkbox" id="check-midi-enabled" checked>
+              <span class="time-row-info">
+                <strong>Déjeuner · Midi</strong>
+                <span>Entrée, plat &amp; dessert</span>
+              </span>
+            </span>
+            <input type="time" id="input-midi-time" class="time-input" value="07:25">
+          </label>
+          <label class="time-row">
+            <span class="time-row-check">
+              <input type="checkbox" id="check-soir-enabled" checked>
+              <span class="time-row-info">
+                <strong>Dîner · Soir</strong>
+                <span>Entrée, plat &amp; dessert</span>
+              </span>
+            </span>
+            <input type="time" id="input-soir-time" class="time-input" value="17:00">
+          </label>
+        </div>
+
+        <!-- Active weekdays -->
+        <div class="notify-field">
+          <span class="notify-label">Jours actifs</span>
+          <div id="notify-days" class="notify-days">
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="1" aria-pressed="true">Lun</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="2" aria-pressed="true">Mar</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="3" aria-pressed="true">Mer</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="4" aria-pressed="true">Jeu</button>
+            <button type="button" class="notify-day-chip is-selected" data-notify-day="5" aria-pressed="true">Ven</button>
+            <button type="button" class="notify-day-chip" data-notify-day="6" aria-pressed="false">Sam</button>
+          </div>
+        </div>
+
+        <!-- Live lock-screen notification preview -->
+        <div class="notify-field">
+          <span class="notify-label">Aperçu sur votre téléphone</span>
+          <div class="push-preview-card">
+            <div class="push-preview-head">
+              <div class="push-preview-app">
+                <span class="push-preview-icon" aria-hidden="true">K</span>
+                <span id="preview-title" class="push-preview-title">KléberMeal</span>
+              </div>
+              <span id="preview-time" class="push-preview-time">07:25</span>
+            </div>
+            <p id="preview-body" class="push-preview-body"></p>
+          </div>
+        </div>
+
+        <p id="notify-status" class="notify-status" hidden role="status"></p>
+
+        <div class="notify-actions">
+          <button type="button" id="btn-notify-save" class="primary-pill-btn notify-btn-main">
+            Activer les rappels
+          </button>
+          <button type="button" id="btn-notify-test" class="secondary-pill-btn">
+            Tester
+          </button>
+          <button type="button" id="btn-notify-disable" class="danger-text-btn" hidden>
+            Désactiver
+          </button>
+        </div>
+
+        <!-- Advanced Worker URL / ntfy alternative -->
+        <details id="notify-setup-details" class="notify-details">
+          <summary>Serveur Push gratuit (Cloudflare Worker) &amp; alternative ntfy</summary>
+          <div class="notify-details-content">
+            <label class="worker-url-field">
+              <span>URL de votre Cloudflare Worker (pour l'envoi en arrière-plan à la minute près)</span>
+              <input
+                type="url"
+                id="input-worker-url"
+                class="text-input"
+                placeholder="https://klebermeal-push.votre-compte.workers.dev"
+                autocomplete="off"
+                spellcheck="false"
+              >
+            </label>
+            <p class="notify-help-text">
+              Déployez gratuitement le dossier <code>worker/</code> sur Cloudflare (0 €, 2 min — guide dans le README),
+              puis collez l'URL ici ou dans <code>docs/config.js</code>.
+            </p>
+            <div id="ntfy-alt-box" class="ntfy-box">
+              <strong>Alternative sans Cloudflare (ntfy) :</strong>
+              <p id="ntfy-alt-desc" class="notify-help-text">
+                Ajoutez un secret <code>NTFY_TOPIC</code> sur le dépôt GitHub, puis abonnez-vous au même sujet dans l'application gratuite <strong>ntfy</strong> (iOS / Android).
+              </p>
+              <a id="ntfy-topic-link" class="quick-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                <span>Ouvrir le canal ntfy</span>
+                <svg class="quick-link-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+              </a>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
