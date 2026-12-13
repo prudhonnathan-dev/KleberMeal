@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Menu · Lycée Kléber (Strasbourg)</title>
+  <meta name="description" content="Menu hebdomadaire du restaurant scolaire du Lycée Kléber à Strasbourg : déjeuner, dîner, fiche originale HD et allergènes.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Menu Kléber">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <div class="brand-copy">
+          <h1>Lycée Kléber</h1>
+          <p class="brand-sub">Restauration · Strasbourg</p>
+        </div>
+      </div>
+
+      <div class="view-switch" role="tablist" aria-label="Mode d'affichage">
+        <button
+          type="button"
+          id="btn-view-structured"
+          class="view-switch-btn is-active"
+          role="tab"
+          aria-selected="true"
+          data-view="structured"
+        >
+          Menu
+        </button>
+        <button
+          type="button"
+          id="btn-view-original"
+          class="view-switch-btn"
+          role="tab"
+          aria-selected="false"
+          data-view="original"
+        >
+          Fiche HD
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <!-- Offline status notice (hidden when online) -->
+      <div id="offline-banner" class="offline-banner" hidden role="status">
+        <span class="offline-dot" aria-hidden="true"></span>
+        <span>Mode hors ligne — affichage du dernier menu en cache</span>
+      </div>
+
+      <!-- Week selector pills -->
+      <nav id="week-strip" class="week-strip" aria-label="Choisir une semaine"></nav>
+
+      <!-- Structured view -->
+      <section id="structured-view" class="structured-view" aria-live="polite">
+        <nav id="day-strip" class="day-strip" aria-label="Choisir un jour"></nav>
+
+        <div class="day-toolbar">
+          <div class="day-heading">
+            <h2 id="selected-day-title">—</h2>
+            <span id="week-context-tag" class="context-tag" hidden></span>
+          </div>
+
+          <div id="service-switch" class="service-switch" role="tablist" aria-label="Service">
+            <button
+              type="button"
+              id="btn-service-midi"
+              class="service-btn"
+              role="tab"
+              aria-selected="true"
+              data-service="midi"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+              </svg>
+              <span>Midi</span>
+            </button>
+            <button
+              type="button"
+              id="btn-service-soir"
+              class="service-btn"
+              role="tab"
+              aria-selected="false"
+              data-service="soir"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+              <span>Soir</span>
+            </button>
+          </div>
+        </div>
+
+        <article id="menu-card" class="menu-card" aria-label="Menu du jour">
+          <div class="loading-state">Chargement du menu…</div>
+        </article>
+
+        <div id="cafeteria-card" class="cafeteria-card" hidden></div>
+
+        <p id="service-notice" class="service-notice" hidden></p>
+      </section>
+
+      <!-- Original HD sheet view -->
+      <section id="original-view" class="original-view" hidden aria-label="Fiche originale haute définition">
+        <div class="sheet-header">
+          <div>
+            <h2 id="sheet-title">Fiche originale</h2>
+            <p id="sheet-subtitle" class="sheet-subtitle"></p>
+          </div>
+          <button type="button" id="btn-open-zoom" class="zoom-trigger-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>
+            </svg>
+            <span>Zoomer</span>
+          </button>
+        </div>
+
+        <div id="sheet-pages" class="sheet-pages"></div>
+        <p class="sheet-hint">Touchez la fiche pour l'agrandir et la faire défiler librement.</p>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-section-title">Accès rapide</div>
+      <div id="quick-links" class="quick-links"></div>
+      <p id="allergen-disclaimer" class="allergen-disclaimer" hidden></p>
+      <p id="updated-at" class="updated-at"></p>
+    </footer>
+  </div>
+
+  <!-- Fullscreen HD Zoom Lightbox -->
+  <div id="zoom-modal" class="zoom-modal" hidden role="dialog" aria-modal="true" aria-label="Aperçu zoomé de la fiche du menu">
+    <div class="zoom-toolbar">
+      <div class="zoom-controls">
+        <button type="button" id="btn-zoom-out" class="zoom-ctrl-btn" aria-label="Dézoomer">−</button>
+        <span id="zoom-level" class="zoom-level">150%</span>
+        <button type="button" id="btn-zoom-in" class="zoom-ctrl-btn" aria-label="Zoomer">+</button>
+        <button type="button" id="btn-zoom-reset" class="zoom-ctrl-btn zoom-ctrl-text">Adapter</button>
+      </div>
+      <button type="button" id="btn-zoom-close" class="zoom-close-btn" aria-label="Fermer l'aperçu">Fermer</button>
+    </div>
+    <div id="zoom-viewport" class="zoom-viewport">
+      <img id="zoom-image" src="" alt="Fiche originale du menu en haute définition">
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

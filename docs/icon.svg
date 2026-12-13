@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Menu Lycée Kléber">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9E2A2B"/>
+      <stop offset="100%" stop-color="#6F1B1C"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#FAF6F0" stroke-opacity="0.16" stroke-width="3"/>
+  <!-- Architectural K monogram paired with minimal culinary motif -->
+  <g fill="#FAF6F0">
+    <!-- Left vertical stem -->
+    <rect x="132" y="122" width="44" height="268" rx="10"/>
+    <!-- Upper diagonal arm -->
+    <path d="M196 254 L322 122 L378 122 L248 256 Z"/>
+    <!-- Lower diagonal leg -->
+    <path d="M222 238 L382 390 L322 390 L190 264 Z"/>
+    <!-- Subtle cloche / plate bar beneath -->
+    <rect x="132" y="416" width="248" height="10" rx="5" fill-opacity="0.55"/>
+  </g>
+</svg>

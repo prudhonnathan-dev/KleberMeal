@@ -1,0 +1,52 @@
+name: Mise à jour du menu Lycée Kléber
+
+on:
+  schedule:
+    # Deux fois par jour : matin (06:15 UTC ≈ 07h15/08h15 Paris) et fin d'après-midi (16:15 UTC ≈ 17h15/18h15 Paris)
+    - cron: "15 6,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-kleber-menu
+  cancel-in-progress: false
+
+jobs:
+  update-menu:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Tesseract OCR (français)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-fra
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Installer les dépendances Python
+        run: pip install -r requirements.txt
+
+      - name: Extraire les menus et générer docs/menu.json + docs/assets/
+        run: python scripts/fetch_menu.py
+
+      - name: Committer et pousser si le menu ou les assets ont changé
+        run: |
+          git add -A docs/menu.json docs/assets/
+          if git diff --cached --quiet; then
+            echo "Aucun changement détecté dans docs/menu.json ou docs/assets/."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(menu): mise à jour automatique des menus Lycée Kléber"
+          git push

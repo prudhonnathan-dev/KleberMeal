@@ -1,0 +1,27 @@
+{
+  "name": "Menu · Lycée Kléber",
+  "short_name": "Menu Kléber",
+  "description": "Menu hebdomadaire du restaurant scolaire du Lycée Kléber (Strasbourg) : déjeuner, dîner, fiche originale HD et allergènes.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F5",
+  "theme_color": "#FAF8F5",
+  "categories": ["food", "education", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
