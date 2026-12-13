@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FAF8F5",
-  "theme_color": "#FAF8F5",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "categories": ["food", "education", "utilities"],
   "icons": [
     {

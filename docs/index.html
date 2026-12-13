@@ -1,23 +1,27 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>KléberMeal · Menu du Lycée Kléber</title>
   <meta name="description" content="KléberMeal : menu hebdomadaire du restaurant scolaire du Lycée Kléber à Strasbourg (déjeuner, dîner, fiche originale HD et allergènes).">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110">
+  <meta name="theme-color" content="#FFFFFF">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="KléberMeal">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="top-bar">
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">K</span>
         <div class="brand-copy">
@@ -29,13 +33,23 @@
       <div class="view-switch" role="tablist" aria-label="Mode d'affichage">
         <button
           type="button"
-          id="btn-view-structured"
+          id="btn-view-day"
           class="view-switch-btn is-active"
           role="tab"
           aria-selected="true"
-          data-view="structured"
+          data-view="day"
         >
-          Menu
+          Jour
+        </button>
+        <button
+          type="button"
+          id="btn-view-week"
+          class="view-switch-btn"
+          role="tab"
+          aria-selected="false"
+          data-view="week"
+        >
+          Semaine
         </button>
         <button
           type="button"
@@ -48,90 +62,156 @@
           Fiche HD
         </button>
       </div>
-    </header>
 
-    <main id="main-content" class="main-content">
-      <!-- Offline status notice (hidden when online) -->
-      <div id="offline-banner" class="offline-banner" hidden role="status">
-        <span class="offline-dot" aria-hidden="true"></span>
-        <span>Mode hors ligne — affichage du dernier menu en cache</span>
-      </div>
+      <button
+        type="button"
+        id="btn-theme-toggle"
+        class="theme-toggle-btn"
+        aria-label="Basculer entre le thème clair et le thème sombre"
+        title="Changer de thème"
+      >
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+      </button>
+    </div>
+  </header>
 
-      <!-- Week selector pills -->
+  <div class="app-shell">
+    <!-- Offline status notice (hidden when online) -->
+    <div id="offline-banner" class="offline-banner" hidden role="status">
+      <span class="offline-dot" aria-hidden="true"></span>
+      <span>Mode hors ligne — affichage du dernier menu enregistré</span>
+    </div>
+
+    <!-- Top week selector bar -->
+    <section class="week-bar" aria-label="Sélection de la semaine">
       <nav id="week-strip" class="week-strip" aria-label="Choisir une semaine"></nav>
+      <p id="updated-at-top" class="updated-at-top"></p>
+    </section>
 
-      <!-- Structured view -->
-      <section id="structured-view" class="structured-view" aria-live="polite">
-        <nav id="day-strip" class="day-strip" aria-label="Choisir un jour"></nav>
+    <main id="main-content" class="main-layout">
+      <!-- DAY VIEW (mobile: 1 service at a time; desktop: Midi & Soir side by side + right sidebar) -->
+      <div id="day-view" class="day-layout">
+        <div class="day-primary">
+          <nav id="day-strip" class="day-strip" aria-label="Choisir un jour"></nav>
 
-        <div class="day-toolbar">
-          <div class="day-heading">
-            <h2 id="selected-day-title">—</h2>
-            <span id="week-context-tag" class="context-tag" hidden></span>
+          <div class="day-toolbar">
+            <div class="day-heading">
+              <div class="day-title-row">
+                <h2 id="selected-day-title">—</h2>
+                <span id="week-context-tag" class="context-pill" hidden></span>
+              </div>
+              <p id="selected-week-subtitle" class="day-subtitle"></p>
+            </div>
+
+            <!-- Mobile-only service switcher (on desktop both Midi & Soir are displayed side-by-side) -->
+            <div id="service-switch" class="service-switch" role="tablist" aria-label="Service">
+              <button
+                type="button"
+                id="btn-service-midi"
+                class="service-btn"
+                role="tab"
+                aria-selected="true"
+                data-service="midi"
+              >
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"/>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                </svg>
+                <span>Midi</span>
+              </button>
+              <button
+                type="button"
+                id="btn-service-soir"
+                class="service-btn"
+                role="tab"
+                aria-selected="false"
+                data-service="soir"
+              >
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <span>Soir</span>
+              </button>
+            </div>
           </div>
 
-          <div id="service-switch" class="service-switch" role="tablist" aria-label="Service">
-            <button
-              type="button"
-              id="btn-service-midi"
-              class="service-btn"
-              role="tab"
-              aria-selected="true"
-              data-service="midi"
-            >
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4"/>
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-              </svg>
-              <span>Midi</span>
-            </button>
-            <button
-              type="button"
-              id="btn-service-soir"
-              class="service-btn"
-              role="tab"
-              aria-selected="false"
-              data-service="soir"
-            >
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-              </svg>
-              <span>Soir</span>
-            </button>
+          <div id="services-container" class="services-grid" aria-live="polite">
+            <div class="menu-card"><div class="loading-state">Chargement du menu…</div></div>
           </div>
+
+          <div id="cafeteria-card" class="cafeteria-card" hidden></div>
+
+          <p id="service-notice" class="service-notice" hidden></p>
         </div>
 
-        <article id="menu-card" class="menu-card" aria-label="Menu du jour">
-          <div class="loading-state">Chargement du menu…</div>
-        </article>
+        <!-- Desktop right sidebar: live HD sheet preview + quick access -->
+        <aside class="desktop-sidebar" aria-label="Aperçu et accès rapide">
+          <div id="sidebar-sheet-card" class="sidebar-card" hidden>
+            <div class="sidebar-card-head">
+              <div>
+                <h3>Fiche officielle</h3>
+                <p id="sidebar-sheet-caption" class="sidebar-sub"></p>
+              </div>
+              <button type="button" id="btn-sidebar-zoom" class="text-action-btn">Agrandir</button>
+            </div>
+            <button type="button" id="btn-sidebar-thumb" class="sidebar-thumb-btn" aria-label="Ouvrir la fiche officielle en grand">
+              <img id="sidebar-thumb-img" src="" alt="Aperçu de la fiche du menu" loading="lazy">
+            </button>
+          </div>
 
-        <div id="cafeteria-card" class="cafeteria-card" hidden></div>
+          <div class="sidebar-card">
+            <h3 class="sidebar-title">Accès rapide</h3>
+            <div id="sidebar-quick-links" class="quick-links quick-links--sidebar"></div>
+            <p id="sidebar-allergen-disclaimer" class="allergen-disclaimer" hidden></p>
+          </div>
+        </aside>
+      </div>
 
-        <p id="service-notice" class="service-notice" hidden></p>
+      <!-- FULL WEEK OVERVIEW (great on desktop and quick scanning on mobile) -->
+      <section id="week-view" class="week-overview" hidden aria-label="Vue de toute la semaine">
+        <div class="week-overview-bar">
+          <div>
+            <h2 id="week-overview-title">Semaine</h2>
+            <p id="week-overview-subtitle" class="day-subtitle"></p>
+          </div>
+          <div id="week-service-filter" class="service-switch" role="tablist" aria-label="Filtrer par service">
+            <button type="button" class="service-btn is-active" role="tab" aria-selected="true" data-week-filter="midi">Midi</button>
+            <button type="button" class="service-btn" role="tab" aria-selected="false" data-week-filter="soir">Soir</button>
+            <button type="button" class="service-btn" role="tab" aria-selected="false" data-week-filter="both">Les deux</button>
+          </div>
+        </div>
+        <div id="week-grid" class="week-grid"></div>
       </section>
 
-      <!-- Original HD sheet view -->
+      <!-- ORIGINAL HD SHEET VIEW -->
       <section id="original-view" class="original-view" hidden aria-label="Fiche originale haute définition">
         <div class="sheet-header">
           <div>
             <h2 id="sheet-title">Fiche originale</h2>
-            <p id="sheet-subtitle" class="sheet-subtitle"></p>
+            <p id="sheet-subtitle" class="day-subtitle"></p>
           </div>
-          <button type="button" id="btn-open-zoom" class="zoom-trigger-btn">
+          <button type="button" id="btn-open-zoom" class="primary-pill-btn">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"/>
               <path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>
             </svg>
-            <span>Zoomer</span>
+            <span>Plein écran</span>
           </button>
         </div>
 
         <div id="sheet-pages" class="sheet-pages"></div>
-        <p class="sheet-hint">Touchez la fiche pour l'agrandir et la faire défiler librement.</p>
+        <p class="sheet-hint">Cliquez ou touchez la fiche pour l'ouvrir en plein écran et zoomer librement.</p>
       </section>
     </main>
 
-    <footer class="app-footer">
+    <!-- Mobile footer (and compact bottom footer on desktop in Week/Original views) -->
+    <footer id="app-footer" class="app-footer">
       <div class="footer-section-title">Accès rapide</div>
       <div id="quick-links" class="quick-links"></div>
       <p id="allergen-disclaimer" class="allergen-disclaimer" hidden></p>

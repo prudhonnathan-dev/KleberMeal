@@ -3,38 +3,58 @@
 
   const MENU_URL = "./menu.json";
   const PARIS_TZ = "Europe/Paris";
+  const THEME_STORAGE_KEY = "klebermeal_theme";
+  const DESKTOP_MQ = window.matchMedia("(min-width: 960px)");
 
   const state = {
     data: null,
     selectedWeekId: null,
     selectedDayKey: null,
     selectedService: "midi",
-    viewMode: "structured", // "structured" | "original"
-    zoomPercent: 160,
-    zoomImageSrc: "",
+    viewMode: "day", // "day" | "week" | "original"
+    weekFilter: DESKTOP_MQ.matches ? "both" : "midi", // "midi" | "soir" | "both"
+    weekFilterTouched: false,
+    zoomPercent: 100,
     parisNow: null,
   };
 
   const els = {
     offlineBanner: document.getElementById("offline-banner"),
     weekStrip: document.getElementById("week-strip"),
+    updatedAtTop: document.getElementById("updated-at-top"),
+    btnViewDay: document.getElementById("btn-view-day"),
+    btnViewWeek: document.getElementById("btn-view-week"),
+    btnViewOriginal: document.getElementById("btn-view-original"),
+    btnThemeToggle: document.getElementById("btn-theme-toggle"),
+    dayView: document.getElementById("day-view"),
+    weekView: document.getElementById("week-view"),
+    originalView: document.getElementById("original-view"),
     dayStrip: document.getElementById("day-strip"),
     selectedDayTitle: document.getElementById("selected-day-title"),
+    selectedWeekSubtitle: document.getElementById("selected-week-subtitle"),
     weekContextTag: document.getElementById("week-context-tag"),
     serviceSwitch: document.getElementById("service-switch"),
     btnServiceMidi: document.getElementById("btn-service-midi"),
     btnServiceSoir: document.getElementById("btn-service-soir"),
-    menuCard: document.getElementById("menu-card"),
+    servicesContainer: document.getElementById("services-container"),
     cafeteriaCard: document.getElementById("cafeteria-card"),
     serviceNotice: document.getElementById("service-notice"),
-    structuredView: document.getElementById("structured-view"),
-    originalView: document.getElementById("original-view"),
-    btnViewStructured: document.getElementById("btn-view-structured"),
-    btnViewOriginal: document.getElementById("btn-view-original"),
+    sidebarSheetCard: document.getElementById("sidebar-sheet-card"),
+    sidebarSheetCaption: document.getElementById("sidebar-sheet-caption"),
+    sidebarThumbImg: document.getElementById("sidebar-thumb-img"),
+    btnSidebarThumb: document.getElementById("btn-sidebar-thumb"),
+    btnSidebarZoom: document.getElementById("btn-sidebar-zoom"),
+    sidebarQuickLinks: document.getElementById("sidebar-quick-links"),
+    sidebarAllergenDisclaimer: document.getElementById("sidebar-allergen-disclaimer"),
+    weekOverviewTitle: document.getElementById("week-overview-title"),
+    weekOverviewSubtitle: document.getElementById("week-overview-subtitle"),
+    weekServiceFilter: document.getElementById("week-service-filter"),
+    weekGrid: document.getElementById("week-grid"),
     sheetTitle: document.getElementById("sheet-title"),
     sheetSubtitle: document.getElementById("sheet-subtitle"),
     sheetPages: document.getElementById("sheet-pages"),
     btnOpenZoom: document.getElementById("btn-open-zoom"),
+    appFooter: document.getElementById("app-footer"),
     quickLinks: document.getElementById("quick-links"),
     allergenDisclaimer: document.getElementById("allergen-disclaimer"),
     updatedAt: document.getElementById("updated-at"),
@@ -47,6 +67,54 @@
     btnZoomReset: document.getElementById("btn-zoom-reset"),
     btnZoomClose: document.getElementById("btn-zoom-close"),
   };
+
+  /* ------------------------------------------------------------------------
+     Theme management (defaults to bright crisp light mode, user toggleable)
+     ------------------------------------------------------------------------ */
+
+  function applyTheme(theme) {
+    const normalized = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = normalized;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", normalized === "dark" ? "#111316" : "#FFFFFF");
+    }
+    if (els.btnThemeToggle) {
+      const nextLabel =
+        normalized === "dark" ? "Passer en thème clair" : "Passer en thème sombre";
+      els.btnThemeToggle.setAttribute("aria-label", nextLabel);
+      els.btnThemeToggle.setAttribute("title", nextLabel);
+    }
+  }
+
+  function initTheme() {
+    const queryTheme = new URLSearchParams(window.location.search).get("theme");
+    if (queryTheme === "dark" || queryTheme === "light") {
+      applyTheme(queryTheme);
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "dark" || saved === "light") {
+        applyTheme(saved);
+        return;
+      }
+    } catch (_err) {
+      // Storage unavailable
+    }
+    applyTheme("light");
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    const next = current === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch (_err) {
+      // Ignore
+    }
+  }
 
   /* ------------------------------------------------------------------------
      Paris date / ISO week helpers
@@ -72,8 +140,8 @@
     const minute = Number(map.minute);
 
     const utcDate = new Date(Date.UTC(year, month - 1, day));
-    const jsDow = utcDate.getUTCDay(); // 0=Sun..6=Sat
-    const weekday = jsDow === 0 ? 7 : jsDow; // 1=Mon..7=Sun
+    const jsDow = utcDate.getUTCDay();
+    const weekday = jsDow === 0 ? 7 : jsDow;
 
     const iso = getIsoWeekInfo(utcDate);
     const isoDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -134,7 +202,6 @@
     let chosenWeek = null;
     let chosenDay = null;
 
-    // 1. Sunday -> automatically switch to Monday of next week if available
     if (parisNow.weekday === 7) {
       const nextWeek = weeks.find((w) => w.start_date === parisNow.nextIsoDate);
       if (nextWeek && nextWeek.days.length) {
@@ -143,7 +210,6 @@
       }
     }
 
-    // 2. Weekday matching an exact date in available weeks
     if (!chosenWeek) {
       for (const week of weeks) {
         const matchDay = (week.days || []).find((d) => d.date === parisNow.isoDate);
@@ -155,7 +221,6 @@
       }
     }
 
-    // 3. Saturday when current week ends Friday -> next week's Monday if available
     if (!chosenWeek && parisNow.weekday === 6) {
       const currentWeek = weeks.find(
         (w) => w.iso_year === parisNow.isoYear && w.iso_week === parisNow.isoWeek
@@ -170,21 +235,16 @@
       }
     }
 
-    // 4. Fallback: pick closest available week (backend already puts current/nearest first)
     if (!chosenWeek) {
       chosenWeek = weeks[0];
       const days = chosenWeek.days || [];
       if (parisNow.weekday === 7) {
         chosenDay = days[0] || null;
       } else {
-        chosenDay =
-          days.find((d) => d.weekday === parisNow.weekday) ||
-          days[0] ||
-          null;
+        chosenDay = days.find((d) => d.weekday === parisNow.weekday) || days[0] || null;
       }
     }
 
-    // Service selection: Midi before 14h30, Soir after 14h30 (respecting available services)
     let service = parisNow.defaultService;
     if (chosenWeek.has_midi && !chosenWeek.has_soir) {
       service = "midi";
@@ -200,8 +260,24 @@
   }
 
   /* ------------------------------------------------------------------------
-     Dietary badges (strictly factual, based on explicit labels)
+     Icons & Helpers
      ------------------------------------------------------------------------ */
+
+  const COURSE_ICONS = {
+    entrees:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+    plats:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18h20"/><path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 10V7"/><path d="M10 7h4"/></svg>',
+    desserts:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M12 7V4"/><circle cx="12" cy="9" r="1"/></svg>',
+  };
+
+  const SERVICE_ICONS = {
+    midi:
+      '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    soir:
+      '<svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  };
 
   function detectDietaryBadge(dishText) {
     if (/\bv[ée]gan(e|s)?\b/i.test(dishText)) return "Végan";
@@ -210,10 +286,6 @@
     return null;
   }
 
-  /* ------------------------------------------------------------------------
-     DOM Rendering
-     ------------------------------------------------------------------------ */
-
   function createEl(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -221,17 +293,43 @@
     return node;
   }
 
+  function computeWeekContextLabel(week, day) {
+    const todayIso = state.parisNow.isoDate;
+    if (day && day.date === todayIso) {
+      return "Aujourd'hui";
+    }
+    if (
+      week.iso_year === state.parisNow.isoYear &&
+      week.iso_week === state.parisNow.isoWeek
+    ) {
+      return "Semaine en cours";
+    }
+    if (week.start_date > todayIso) {
+      const diffDays = Math.round(
+        (parseIsoDateUtc(week.start_date) - parseIsoDateUtc(todayIso)) / 86400000
+      );
+      if (diffDays <= 7) return "Semaine prochaine";
+      return `Semaine ${week.iso_week}`;
+    }
+    if (week.end_date < todayIso) {
+      return "Dernier menu publié";
+    }
+    return "";
+  }
+
+  /* ------------------------------------------------------------------------
+     DOM Rendering
+     ------------------------------------------------------------------------ */
+
   function renderWeekStrip() {
     const weeks = state.data.weeks || [];
     els.weekStrip.innerHTML = "";
 
     for (const week of weeks) {
-      const btn = createEl(
-        "button",
-        `week-pill${week.id === state.selectedWeekId ? " is-active" : ""}`
-      );
+      const isSelected = week.id === state.selectedWeekId;
+      const btn = createEl("button", `week-pill${isSelected ? " is-active" : ""}`);
       btn.type = "button";
-      btn.setAttribute("aria-pressed", String(week.id === state.selectedWeekId));
+      btn.setAttribute("aria-pressed", String(isSelected));
       btn.dataset.weekId = week.id;
 
       btn.appendChild(createEl("span", "week-pill-main", `Sem. ${week.iso_week}`));
@@ -245,6 +343,10 @@
 
       btn.addEventListener("click", () => selectWeek(week.id));
       els.weekStrip.appendChild(btn);
+    }
+
+    if (state.data.updated_at_display) {
+      els.updatedAtTop.textContent = `Mis à jour le ${state.data.updated_at_display}`;
     }
   }
 
@@ -274,35 +376,12 @@
         btn.appendChild(createEl("span", "day-pill-today-dot"));
       }
       btn.appendChild(createEl("span", "day-pill-name", day.short_label));
+      btn.appendChild(createEl("span", "day-pill-full", day.label));
       btn.appendChild(createEl("span", "day-pill-num", dayNumber));
 
       btn.addEventListener("click", () => selectDay(day.key));
       els.dayStrip.appendChild(btn);
     }
-  }
-
-  function computeWeekContextLabel(week, day) {
-    const todayIso = state.parisNow.isoDate;
-    if (day && day.date === todayIso) {
-      return "Aujourd'hui";
-    }
-    if (
-      week.iso_year === state.parisNow.isoYear &&
-      week.iso_week === state.parisNow.isoWeek
-    ) {
-      return "Semaine en cours";
-    }
-    if (week.start_date > todayIso) {
-      const diffDays = Math.round(
-        (parseIsoDateUtc(week.start_date) - parseIsoDateUtc(todayIso)) / 86400000
-      );
-      if (diffDays <= 7) return "Semaine prochaine";
-      return `Semaine ${week.iso_week}`;
-    }
-    if (week.end_date < todayIso) {
-      return `Semaine ${week.iso_week} · archive récente`;
-    }
-    return "";
   }
 
   function renderServiceSwitch(week) {
@@ -317,17 +396,30 @@
     els.btnServiceSoir.setAttribute("aria-selected", String(!isMidi));
   }
 
-  function renderMenuCard(week, day) {
-    els.menuCard.innerHTML = "";
+  function buildServiceMenuCard(day, serviceKey, isHighlighted) {
+    const card = createEl(
+      "article",
+      `menu-card${isHighlighted ? " is-current-service" : ""}`
+    );
+    card.setAttribute("aria-label", `Menu ${serviceKey === "midi" ? "du midi" : "du soir"}`);
 
-    if (!day) {
-      els.menuCard.appendChild(
-        createEl("div", "empty-state", "Aucun plat structuré pour cette semaine. Consultez la fiche originale HD.")
-      );
-      return;
+    // Service card header (visible on desktop side-by-side layout)
+    const header = createEl("div", "service-card-header");
+    const badge = createEl("div", `service-badge service-badge--${serviceKey}`);
+    const iconBox = createEl("span", "service-badge-icon");
+    iconBox.innerHTML = SERVICE_ICONS[serviceKey];
+    badge.appendChild(iconBox);
+    badge.appendChild(
+      createEl("span", "", serviceKey === "midi" ? "Déjeuner · Midi" : "Dîner · Soir")
+    );
+    header.appendChild(badge);
+
+    if (isHighlighted) {
+      header.appendChild(createEl("span", "service-now-pill", "Service du moment"));
     }
+    card.appendChild(header);
 
-    const serviceData = day[state.selectedService] || {
+    const serviceData = day[serviceKey] || {
       entrees: [],
       plats: [],
       desserts: [],
@@ -340,19 +432,19 @@
     ];
 
     const totalDishes = courses.reduce(
-      (acc, c) => acc + ((serviceData[c.key] || []).length),
+      (acc, c) => acc + (serviceData[c.key] || []).length,
       0
     );
 
     if (totalDishes === 0) {
-      els.menuCard.appendChild(
+      card.appendChild(
         createEl(
           "div",
           "empty-state",
-          `Aucun plat indiqué pour le service du ${state.selectedService}.`
+          `Aucun plat indiqué pour le service du ${serviceKey}.`
         )
       );
-      return;
+      return card;
     }
 
     for (const course of courses) {
@@ -361,7 +453,13 @@
         "section",
         `course-block${course.isMain ? " course-block--main" : ""}`
       );
-      block.appendChild(createEl("h3", "course-label", course.label));
+
+      const courseHead = createEl("div", "course-header");
+      const chip = createEl("span", `course-chip course-chip--${course.key}`);
+      chip.innerHTML = COURSE_ICONS[course.key];
+      courseHead.appendChild(chip);
+      courseHead.appendChild(createEl("h3", "course-label", course.label));
+      block.appendChild(courseHead);
 
       if (!items.length) {
         block.appendChild(createEl("p", "empty-course", "Non précisé"));
@@ -370,19 +468,54 @@
         for (const item of items) {
           const li = createEl("li", "dish-item");
           li.appendChild(createEl("span", "dish-text", item));
-          const badge = detectDietaryBadge(item);
-          if (badge) {
-            li.appendChild(createEl("span", "diet-tag", badge));
+          const dietBadge = detectDietaryBadge(item);
+          if (dietBadge) {
+            li.appendChild(createEl("span", "diet-tag", dietBadge));
           }
           ul.appendChild(li);
         }
         block.appendChild(ul);
       }
 
-      els.menuCard.appendChild(block);
+      card.appendChild(block);
     }
 
-    // Optional cafeteria section if present in this week's document
+    return card;
+  }
+
+  function renderDayServices(week, day) {
+    els.servicesContainer.innerHTML = "";
+    const isDesktop = DESKTOP_MQ.matches;
+    const bothServices = week.has_midi && week.has_soir;
+    els.servicesContainer.classList.toggle("has-both-services", isDesktop && bothServices);
+
+    if (!day) {
+      const fallbackCard = createEl("div", "menu-card");
+      fallbackCard.appendChild(
+        createEl(
+          "div",
+          "empty-state",
+          "Aucun plat structuré pour cette semaine. Consultez la fiche officielle HD."
+        )
+      );
+      els.servicesContainer.appendChild(fallbackCard);
+      return;
+    }
+
+    if (isDesktop && bothServices) {
+      const defaultSvc = state.parisNow.defaultService;
+      els.servicesContainer.appendChild(
+        buildServiceMenuCard(day, "midi", defaultSvc === "midi")
+      );
+      els.servicesContainer.appendChild(
+        buildServiceMenuCard(day, "soir", defaultSvc === "soir")
+      );
+    } else {
+      els.servicesContainer.appendChild(
+        buildServiceMenuCard(day, state.selectedService, false)
+      );
+    }
+
     if (week.cafeteria && week.cafeteria.length) {
       els.cafeteriaCard.hidden = false;
       els.cafeteriaCard.innerHTML = "";
@@ -399,8 +532,130 @@
     }
   }
 
+  function renderDesktopSidebar(week) {
+    const pages = week.pages || [];
+    if (pages.length) {
+      els.sidebarSheetCard.hidden = false;
+      els.sidebarSheetCaption.textContent = `Semaine ${week.iso_week} · ${week.date_range}`;
+      const src = `./${pages[0]}`;
+      if (els.sidebarThumbImg.getAttribute("src") !== src) {
+        els.sidebarThumbImg.src = src;
+      }
+      els.sidebarThumbImg.alt = `Aperçu de la fiche du menu semaine ${week.iso_week}`;
+    } else {
+      els.sidebarSheetCard.hidden = true;
+    }
+
+    populateQuickLinks(els.sidebarQuickLinks, week, true);
+
+    const disclaimer = state.data.allergens && state.data.allergens.disclaimer;
+    if (disclaimer) {
+      els.sidebarAllergenDisclaimer.hidden = false;
+      els.sidebarAllergenDisclaimer.textContent = disclaimer;
+    } else {
+      els.sidebarAllergenDisclaimer.hidden = true;
+    }
+  }
+
+  function renderWeekOverview(week) {
+    els.weekOverviewTitle.textContent = `Semaine ${week.iso_week}`;
+    els.weekOverviewSubtitle.textContent = week.modified
+      ? `${week.date_range} · Menu modifié`
+      : week.date_range;
+
+    const bothServices = week.has_midi && week.has_soir;
+    els.weekServiceFilter.hidden = !bothServices;
+
+    let activeFilter = state.weekFilter;
+    if (!bothServices) {
+      activeFilter = week.has_midi ? "midi" : "soir";
+    }
+
+    els.weekServiceFilter.querySelectorAll("[data-week-filter]").forEach((btn) => {
+      const match = btn.dataset.weekFilter === activeFilter;
+      btn.classList.toggle("is-active", match);
+      btn.setAttribute("aria-selected", String(match));
+    });
+
+    els.weekGrid.innerHTML = "";
+    const days = week.days || [];
+    if (!days.length) {
+      const empty = createEl("div", "menu-card");
+      empty.appendChild(
+        createEl("div", "empty-state", "Aucun plat structuré pour cette semaine.")
+      );
+      els.weekGrid.appendChild(empty);
+      return;
+    }
+
+    const servicesToShow =
+      activeFilter === "both" ? ["midi", "soir"] : [activeFilter];
+
+    for (const day of days) {
+      const isToday = day.date === state.parisNow.isoDate;
+      const card = createEl("article", `week-day-card${isToday ? " is-today" : ""}`);
+
+      const head = createEl("div", "week-day-head");
+      const dayBtn = createEl("button", "week-day-head-btn");
+      dayBtn.type = "button";
+      dayBtn.appendChild(createEl("span", "", day.label));
+      dayBtn.appendChild(createEl("span", "week-day-date", day.date_short));
+      dayBtn.addEventListener("click", () => {
+        state.selectedDayKey = day.key;
+        setViewMode("day");
+      });
+      head.appendChild(dayBtn);
+
+      if (isToday) {
+        head.appendChild(createEl("span", "context-pill", "Aujourd'hui"));
+      }
+      card.appendChild(head);
+
+      const servicesWrap = createEl("div", "week-day-services");
+      for (const svcKey of servicesToShow) {
+        const svcData = day[svcKey] || { entrees: [], plats: [], desserts: [] };
+        const section = createEl("div", "week-service-section");
+
+        if (servicesToShow.length > 1) {
+          section.appendChild(
+            createEl(
+              "span",
+              `week-service-kicker week-service-kicker--${svcKey}`,
+              svcKey === "midi" ? "Midi" : "Soir"
+            )
+          );
+        }
+
+        const courses = [
+          { key: "entrees", label: "Entrées", isMain: false },
+          { key: "plats", label: "Plats", isMain: true },
+          { key: "desserts", label: "Dessert", isMain: false },
+        ];
+
+        for (const course of courses) {
+          const items = svcData[course.key] || [];
+          if (!items.length) continue;
+          const row = createEl("div", "week-course-row");
+          row.appendChild(createEl("span", "week-course-name", course.label));
+          const listWrap = createEl(
+            "div",
+            `week-course-items${course.isMain ? " week-course-items--main" : ""}`
+          );
+          listWrap.textContent = items.join(" · ");
+          row.appendChild(listWrap);
+          section.appendChild(row);
+        }
+
+        servicesWrap.appendChild(section);
+      }
+
+      card.appendChild(servicesWrap);
+      els.weekGrid.appendChild(card);
+    }
+  }
+
   function renderOriginalView(week) {
-    els.sheetTitle.textContent = `Semaine ${week.iso_week}`;
+    els.sheetTitle.textContent = `Fiche officielle · Semaine ${week.iso_week}`;
     els.sheetSubtitle.textContent = week.modified
       ? `${week.date_range} · Menu modifié`
       : week.date_range;
@@ -415,7 +670,7 @@
         createEl(
           "div",
           "empty-state",
-          "Aperçu image non disponible pour ce format. Utilisez le lien « Fichier original » en bas de page."
+          "Aperçu image non disponible pour ce format. Utilisez le lien « Fichier original »."
         )
       );
       els.sheetPages.appendChild(box);
@@ -443,12 +698,15 @@
     });
   }
 
-  function createQuickLink(label, href, isFullWidth = false) {
-    const a = createEl("a", `quick-link${isFullWidth ? " quick-link--full" : ""}`);
+  function createQuickLink(label, href, options = {}) {
+    const classes = ["quick-link"];
+    if (options.isFullWidth) classes.push("quick-link--full");
+    if (options.isAccent) classes.push("quick-link--accent");
+
+    const a = createEl("a", classes.join(" "));
     a.href = href;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-
     a.appendChild(createEl("span", "", label));
 
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -466,34 +724,42 @@
     return a;
   }
 
-  function renderFooter(week) {
-    const { school, allergens, updated_at_display } = state.data;
-    els.quickLinks.innerHTML = "";
+  function populateQuickLinks(container, week, isSidebar) {
+    const { school, allergens } = state.data;
+    container.innerHTML = "";
 
+    if (school && school.reservation_url) {
+      container.appendChild(
+        createQuickLink("Réserver / Recharger (Alise)", school.reservation_url, {
+          isAccent: true,
+          isFullWidth: !isSidebar,
+        })
+      );
+    }
     if (allergens && allergens.midi && allergens.midi.url) {
-      els.quickLinks.appendChild(createQuickLink("Allergènes Midi", allergens.midi.url));
+      container.appendChild(createQuickLink("Allergènes Midi", allergens.midi.url));
     }
     if (allergens && allergens.soir && allergens.soir.url) {
-      els.quickLinks.appendChild(createQuickLink("Allergènes Soir", allergens.soir.url));
+      container.appendChild(createQuickLink("Allergènes Soir", allergens.soir.url));
     }
     if (week) {
       const origHref = week.original_asset ? `./${week.original_asset}` : week.source_url;
       if (origHref) {
-        els.quickLinks.appendChild(
+        container.appendChild(
           createQuickLink(`Fichier original S${week.iso_week}`, origHref)
         );
       }
     }
-    if (school && school.reservation_url) {
-      els.quickLinks.appendChild(
-        createQuickLink("Réserver / Recharger", school.reservation_url)
-      );
-    }
     if (school && school.source_url) {
-      els.quickLinks.appendChild(
-        createQuickLink("Page restauration du Lycée Kléber", school.source_url, true)
+      container.appendChild(
+        createQuickLink("Site du Lycée Kléber", school.source_url)
       );
     }
+  }
+
+  function renderFooter(week) {
+    const { allergens, updated_at_display } = state.data;
+    populateQuickLinks(els.quickLinks, week, false);
 
     if (allergens && allergens.disclaimer) {
       els.allergenDisclaimer.hidden = false;
@@ -505,51 +771,62 @@
     if (updated_at_display) {
       els.updatedAt.textContent = `Dernière mise à jour : ${updated_at_display} (heure de Paris)`;
     }
+
+    els.appFooter.classList.toggle("is-hidden-on-desktop", state.viewMode === "day");
   }
 
   function renderAll() {
     if (!state.data) return;
     const week = getCurrentWeek();
     if (!week) {
-      els.menuCard.innerHTML = "";
-      els.menuCard.appendChild(
+      els.servicesContainer.innerHTML = "";
+      const box = createEl("div", "menu-card");
+      box.appendChild(
         createEl("div", "empty-state", "Aucun menu disponible actuellement.")
       );
+      els.servicesContainer.appendChild(box);
       return;
     }
 
     const day = getCurrentDay(week);
     renderWeekStrip();
 
-    // Update top view toggle
-    const isStructured = state.viewMode === "structured";
-    els.btnViewStructured.classList.toggle("is-active", isStructured);
-    els.btnViewStructured.setAttribute("aria-selected", String(isStructured));
-    els.btnViewOriginal.classList.toggle("is-active", !isStructured);
-    els.btnViewOriginal.setAttribute("aria-selected", String(!isStructured));
-    els.structuredView.hidden = !isStructured;
-    els.originalView.hidden = isStructured;
+    const modes = [
+      { mode: "day", btn: els.btnViewDay, panel: els.dayView },
+      { mode: "week", btn: els.btnViewWeek, panel: els.weekView },
+      { mode: "original", btn: els.btnViewOriginal, panel: els.originalView },
+    ];
+    for (const item of modes) {
+      const active = state.viewMode === item.mode;
+      item.btn.classList.toggle("is-active", active);
+      item.btn.setAttribute("aria-selected", String(active));
+      item.panel.hidden = !active;
+    }
 
-    if (isStructured) {
+    if (state.viewMode === "day") {
       renderDayStrip(week);
       els.selectedDayTitle.textContent = day
         ? `${day.label} ${day.date_short}`
         : week.label;
+      els.selectedWeekSubtitle.textContent = `Semaine ${week.iso_week} · ${week.date_range}`;
 
       const ctxLabel = computeWeekContextLabel(week, day);
       els.weekContextTag.textContent = ctxLabel;
       els.weekContextTag.hidden = !ctxLabel;
 
       renderServiceSwitch(week);
-      renderMenuCard(week, day);
+      renderDayServices(week, day);
+      renderDesktopSidebar(week);
 
       if (state.data.notices && state.data.notices.length) {
         els.serviceNotice.hidden = false;
         els.serviceNotice.textContent =
-          "Rappel : réservation et carte obligatoires (sinon fin de service).";
+          "Rappel : réservation et carte obligatoires au restaurant scolaire (sinon fin de service).";
       } else {
         els.serviceNotice.hidden = true;
       }
+    } else if (state.viewMode === "week") {
+      renderWeekOverview(week);
     } else {
       renderOriginalView(week);
     }
@@ -620,8 +897,7 @@
   }
 
   function openZoomModal(src) {
-    state.zoomImageSrc = src;
-    state.zoomPercent = 165;
+    state.zoomPercent = DESKTOP_MQ.matches ? 100 : 165;
     els.zoomImage.src = src;
     applyZoom();
     els.zoomModal.hidden = false;
@@ -639,24 +915,38 @@
      ------------------------------------------------------------------------ */
 
   function bindEvents() {
-    els.btnViewStructured.addEventListener("click", () => setViewMode("structured"));
+    els.btnViewDay.addEventListener("click", () => setViewMode("day"));
+    els.btnViewWeek.addEventListener("click", () => setViewMode("week"));
     els.btnViewOriginal.addEventListener("click", () => setViewMode("original"));
+    els.btnThemeToggle.addEventListener("click", toggleTheme);
+
     els.btnServiceMidi.addEventListener("click", () => selectService("midi"));
     els.btnServiceSoir.addEventListener("click", () => selectService("soir"));
 
-    els.btnOpenZoom.addEventListener("click", () => {
+    els.weekServiceFilter.querySelectorAll("[data-week-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.weekFilter = btn.dataset.weekFilter;
+        state.weekFilterTouched = true;
+        renderAll();
+      });
+    });
+
+    const openActiveSheetZoom = () => {
       const week = getCurrentWeek();
       if (week && week.pages && week.pages.length) {
         openZoomModal(`./${week.pages[0]}`);
       }
-    });
+    };
+    els.btnOpenZoom.addEventListener("click", openActiveSheetZoom);
+    els.btnSidebarThumb.addEventListener("click", openActiveSheetZoom);
+    els.btnSidebarZoom.addEventListener("click", openActiveSheetZoom);
 
     els.btnZoomIn.addEventListener("click", () => {
-      state.zoomPercent = Math.min(280, state.zoomPercent + 30);
+      state.zoomPercent = Math.min(260, state.zoomPercent + 30);
       applyZoom();
     });
     els.btnZoomOut.addEventListener("click", () => {
-      state.zoomPercent = Math.max(100, state.zoomPercent - 30);
+      state.zoomPercent = Math.max(80, state.zoomPercent - 30);
       applyZoom();
     });
     els.btnZoomReset.addEventListener("click", () => {
@@ -667,7 +957,7 @@
     els.btnZoomClose.addEventListener("click", closeZoomModal);
 
     els.zoomImage.addEventListener("click", () => {
-      state.zoomPercent = state.zoomPercent <= 110 ? 185 : 100;
+      state.zoomPercent = state.zoomPercent <= 110 ? 175 : 100;
       applyZoom();
     });
 
@@ -676,16 +966,15 @@
         if (e.key === "Escape") closeZoomModal();
         return;
       }
-      if (state.viewMode === "structured") {
+      if (state.viewMode === "day") {
         if (e.key === "ArrowLeft") shiftDay(-1);
         if (e.key === "ArrowRight") shiftDay(1);
       }
     });
 
-    // Lightweight horizontal swipe on the menu card to jump between days
     let touchStartX = 0;
     let touchStartY = 0;
-    els.menuCard.addEventListener(
+    els.servicesContainer.addEventListener(
       "touchstart",
       (e) => {
         if (e.touches.length !== 1) return;
@@ -694,7 +983,7 @@
       },
       { passive: true }
     );
-    els.menuCard.addEventListener(
+    els.servicesContainer.addEventListener(
       "touchend",
       (e) => {
         if (e.changedTouches.length !== 1) return;
@@ -707,6 +996,13 @@
       { passive: true }
     );
 
+    DESKTOP_MQ.addEventListener("change", (ev) => {
+      if (!state.weekFilterTouched) {
+        state.weekFilter = ev.matches ? "both" : state.selectedService;
+      }
+      renderAll();
+    });
+
     const updateOnlineStatus = () => {
       els.offlineBanner.hidden = navigator.onLine;
     };
@@ -718,19 +1014,13 @@
   function registerServiceWorker() {
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {
-          // Non-blocking if SW cannot be registered in private/non-HTTPS preview
-        });
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
   }
 
   async function init() {
-    const themeParam = new URLSearchParams(window.location.search).get("theme");
-    if (themeParam === "dark" || themeParam === "light") {
-      document.documentElement.dataset.theme = themeParam;
-    }
-
+    initTheme();
     bindEvents();
     registerServiceWorker();
     state.parisNow = getParisNow();
@@ -745,19 +1035,22 @@
       state.selectedWeekId = initial.weekId;
       state.selectedDayKey = initial.dayKey;
       state.selectedService = initial.service;
+      state.weekFilter = DESKTOP_MQ.matches ? "both" : initial.service;
 
       renderAll();
     } catch (_err) {
-      els.menuCard.innerHTML = "";
-      const box = createEl("div", "empty-state");
-      box.appendChild(
+      els.servicesContainer.innerHTML = "";
+      const box = createEl("div", "menu-card");
+      const inner = createEl("div", "empty-state");
+      inner.appendChild(
         createEl("p", "", "Impossible de charger le menu pour le moment.")
       );
-      const retry = createEl("button", "zoom-trigger-btn", "Réessayer");
+      const retry = createEl("button", "primary-pill-btn", "Réessayer");
       retry.type = "button";
       retry.addEventListener("click", () => window.location.reload());
-      box.appendChild(retry);
-      els.menuCard.appendChild(box);
+      inner.appendChild(retry);
+      box.appendChild(inner);
+      els.servicesContainer.appendChild(box);
     }
   }
 
