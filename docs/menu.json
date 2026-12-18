@@ -5,8 +5,8 @@
     "source_url": "https://lycee-kleber.com.fr/restauration/",
     "reservation_url": "https://webparent.paiementdp.com/aliAuthentification.php?site=aes00674"
   },
-  "updated_at": "2026-12-13T14:11:44+01:00",
-  "updated_at_display": "13/12/2026 à 14h11",
+  "updated_at": "2026-12-18T08:16:36+01:00",
+  "updated_at_display": "18/12/2026 à 08h16",
   "timezone": "Europe/Paris",
   "notices": [
     "RAPPEL – PAS DE RÉSERVATION = FIN DE SERVICE",
@@ -27,23 +27,23 @@
   },
   "weeks": [
     {
-      "id": "2026-W49",
-      "iso_year": 2026,
-      "iso_week": 49,
-      "label": "Semaine 49",
-      "date_range": "30 nov. – 4 déc. 2026",
-      "start_date": "2026-11-30",
-      "end_date": "2026-12-04",
-      "modified": true,
-      "title": "MODIFICATION du Menu de la semaine 49 du 30/11/2026 au 04/12/2026",
+      "id": "2027-W02",
+      "iso_year": 2027,
+      "iso_week": 2,
+      "label": "Semaine 2",
+      "date_range": "11 – 15 janv. 2027",
+      "start_date": "2027-01-11",
+      "end_date": "2027-01-15",
+      "modified": false,
+      "title": "Menu de la semaine 02 du 04/01/2027 au 08/01/2027 We es",
       "has_midi": true,
       "has_soir": true,
-      "source_url": "https://lycee-kleber.com.fr/wp-content/uploads/2026/11/MENU-49-1-rotated.jpg",
+      "source_url": "https://lycee-kleber.com.fr/wp-content/uploads/2026/12/MENU-02xlsx-rotated.jpg",
       "source_format": "jpg",
-      "source_hash": "6921638cd847",
-      "original_asset": "assets/semaine-2026-49-original.jpg",
+      "source_hash": "e4a4e906a0a8",
+      "original_asset": "assets/semaine-2027-02-original.jpg",
       "pages": [
-        "assets/semaine-2026-49-page-1.png"
+        "assets/semaine-2027-02-page-1.png"
       ],
       "cafeteria": [],
       "days": [
@@ -52,17 +52,16 @@
           "label": "Lundi",
           "short_label": "Lun",
           "weekday": 1,
-          "date": "2026-11-30",
-          "date_short": "30 nov.",
+          "date": "2027-01-11",
+          "date_short": "11 janv.",
           "midi": {
             "entrees": [
-              "Salade de concombre",
-              "Rillette de sardines au citron"
+              "Mache féta et croutons"
             ],
             "plats": [
-              "Sauté de porc au cidre et marrons",
-              "Purée de céleri haricot blanc",
-              "Sauce au curry"
+              "Tortellinis végan",
+              "Sauce arrabiatta",
+              "Gruyére"
             ],
             "desserts": [
               "Plateaux de fruits"
@@ -73,12 +72,14 @@
               "Bar à salade"
             ],
             "plats": [
-              "Poulet à la constantinoise",
-              "Légumes à l'oranaise",
-              "Semoule au curcuma"
+              "Steack haché",
+              "Sauce échalotes",
+              "Galette de P DET.",
+              "Brocolis",
+              "Galette véqan"
             ],
             "desserts": [
-              "Fromage blanc aux framboises"
+              "Dessert lacté"
             ]
           }
         },
@@ -87,21 +88,19 @@
           "label": "Mardi",
           "short_label": "Mar",
           "weekday": 2,
-          "date": "2026-12-01",
-          "date_short": "1 déc.",
+          "date": "2027-01-12",
+          "date_short": "12 janv.",
           "midi": {
             "entrees": [
-              "Salade algérienne",
-              "Salade de fenouil"
+              "Charcuterie",
+              "Salade de céleri"
             ],
             "plats": [
-              "Boulette de bœuf sauce tomate",
-              "Fallafel",
-              "Petit pois/carotte",
-              "Farfalle"
+              "Chili con carne ou chili végétarien",
+              "Riz"
             ],
             "desserts": [
-              "Biscuits"
+              "Liégeois aux fruits"
             ]
           },
           "soir": {
@@ -109,13 +108,10 @@
               "Bar à salade"
             ],
             "plats": [
-              "Escalope de porc sauce charcutière",
-              "PDT vapeur",
-              "Chou romanesco",
-              "Lentilles à l'ancienne"
+              "Jambalaya végan"
             ],
             "desserts": [
-              "Ananas frais"
+              "Compote"
             ]
           }
         },
@@ -124,20 +120,21 @@
           "label": "Mercredi",
           "short_label": "Mer",
           "weekday": 3,
-          "date": "2026-12-02",
-          "date_short": "2 déc.",
+          "date": "2027-01-13",
+          "date_short": "13 janv.",
           "midi": {
             "entrees": [
-              "Salade tropicale frisée aux croutons"
+              "Hoummos à la betterave",
+              "Salade de carotte"
             ],
             "plats": [
-              "Cuisse poulet à l'américaine",
-              "H.vert",
-              "Nugget's végan",
-              "Frites"
+              "Roti de porc à l'espagnole",
+              "Spatzle frais",
+              "Courgettes à l'ail",
+              "Haricot blanc à la tomate"
             ],
             "desserts": [
-              "Kinder décice maison"
+              "Créme de marrons et fromage blanc"
             ]
           },
           "soir": {
@@ -145,12 +142,12 @@
               "Bar à salade"
             ],
             "plats": [
-              "Éminicé de bœuf aux champignons",
-              "Cœur de blé aux légumes",
-              "Bouché végan"
+              "Émincé de bœuf à l'italienne ratatouille",
+              "Riz",
+              "Marguerite aux céréales"
             ],
             "desserts": [
-              "Mousse au chocolat et M&M'S maison"
+              "Verrines chocolat blanc et framboise"
             ]
           }
         },
@@ -159,31 +156,34 @@
           "label": "Jeudi",
           "short_label": "Jeu",
           "weekday": 4,
-          "date": "2026-12-03",
-          "date_short": "3 déc.",
+          "date": "2027-01-14",
+          "date_short": "14 janv.",
           "midi": {
             "entrees": [
-              "Salade de pates izmir",
-              "Salade grecque"
+              "Salade de mais",
+              "Taboulé aux agrumes"
             ],
             "plats": [
-              "Dahl d'haricots rouges au garam masslam",
-              "Riz"
+              "Saucisse paysanne",
+              "Duo de chou",
+              "Gratin dauphinois",
+              "Saucisse végan"
             ],
             "desserts": [
-              "Dessert lacté"
+              "Biscuits"
             ]
           },
           "soir": {
             "entrees": [
-              "Bar à salade"
+              "Soupe de potimarron"
             ],
             "plats": [
-              "Cordon bleu ou cordon bleu végan",
-              "Petit pois à la francaise"
+              "Spaghetti",
+              "Isauce bolognaise au bœuf ou bolognaise végan",
+              "Gruyére"
             ],
             "desserts": [
-              "Barre glacée"
+              "Clémentines de corse"
             ]
           }
         },
@@ -192,21 +192,20 @@
           "label": "Vendredi",
           "short_label": "Ven",
           "weekday": 5,
-          "date": "2026-12-04",
-          "date_short": "4 déc.",
+          "date": "2027-01-15",
+          "date_short": "15 janv.",
           "midi": {
             "entrees": [
-              "Salade d'artichaud",
-              "Salade de tomate"
+              "Rillette de sardines",
+              "Salade de chou blanc"
             ],
             "plats": [
-              "Colombo de porc",
-              "Semoule",
-              "Merlu coco citronnelle",
-              "Brocolis"
+              "Bouchée à la reine ou bouchée végan",
+              "Nouille d'alsace",
+              "Carottes bio fraiche"
             ],
             "desserts": [
-              "Smoothie de fruits"
+              "Beignets"
             ]
           },
           "soir": {
@@ -214,33 +213,35 @@
               "Bar à salade"
             ],
             "plats": [
-              "Risotto aux légumes verts"
+              "Lentilles",
+              "Kassler",
+              "Nugget's végan"
             ],
             "desserts": [
-              "Compote"
+              "Biscuits"
             ]
           }
         }
       ]
     },
     {
-      "id": "2026-W48",
-      "iso_year": 2026,
-      "iso_week": 48,
-      "label": "Semaine 48",
-      "date_range": "23 – 27 nov. 2026",
-      "start_date": "2026-11-23",
-      "end_date": "2026-11-27",
+      "id": "2027-W03",
+      "iso_year": 2027,
+      "iso_week": 3,
+      "label": "Semaine 3",
+      "date_range": "18 – 22 janv. 2027",
+      "start_date": "2027-01-18",
+      "end_date": "2027-01-22",
       "modified": false,
-      "title": "Menu de la semaine 48 du 23/11/2026 au 27/11/2026",
+      "title": "Menu de la semaine 03 du 11/01/2027 au 15/01/2027 We es",
       "has_midi": true,
       "has_soir": true,
-      "source_url": "https://lycee-kleber.com.fr/wp-content/uploads/2026/11/MENU-48-rotated.jpg",
+      "source_url": "https://lycee-kleber.com.fr/wp-content/uploads/2026/12/MENU-03xlsx-rotated.jpg",
       "source_format": "jpg",
-      "source_hash": "64edf58903b8",
-      "original_asset": "assets/semaine-2026-48-original.jpg",
+      "source_hash": "e26333b52b6b",
+      "original_asset": "assets/semaine-2027-03-original.jpg",
       "pages": [
-        "assets/semaine-2026-48-page-1.png"
+        "assets/semaine-2027-03-page-1.png"
       ],
       "cafeteria": [],
       "days": [
@@ -249,117 +250,18 @@
           "label": "Lundi",
           "short_label": "Lun",
           "weekday": 1,
-          "date": "2026-11-23",
-          "date_short": "23 nov.",
+          "date": "2027-01-18",
+          "date_short": "18 janv.",
           "midi": {
             "entrees": [
-              "Salade verte",
-              "Mache"
+              "Salade alsacienne",
+              "Coleslaw"
             ],
             "plats": [
-              "Gratin de pate au jambon ou gratin de pate aux fromage"
-            ],
-            "desserts": [
-              "Clémentine de corse"
-            ]
-          },
-          "soir": {
-            "entrees": [
-              "Bar à salade"
-            ],
-            "plats": [
-              "Sauté de porc moutarde",
-              "Cœur de blé aux légumes",
-              "Flageolet à l'ail"
-            ],
-            "desserts": [
-              "Mousse au chocolat"
-            ]
-          }
-        },
-        {
-          "key": "mardi",
-          "label": "Mardi",
-          "short_label": "Mar",
-          "weekday": 2,
-          "date": "2026-11-24",
-          "date_short": "24 nov.",
-          "midi": {
-            "entrees": [
-              "Salade hawaienne",
-              "Salade de carotte aux agrumes"
-            ],
-            "plats": [
-              "Poulet iranien",
-              "Aubergine shermoula",
-              "Riz aux bijoux",
-              "Crevette à l'estragon"
-            ],
-            "desserts": [
-              "Dessert lacté"
-            ]
-          },
-          "soir": {
-            "entrees": [
-              "Bar à salade"
-            ],
-            "plats": [
-              "Spaghetti sauce bolognaise ou sauce bolognaise végan",
-              "Gruyére"
-            ],
-            "desserts": [
-              "Poire au chocolat"
-            ]
-          }
-        },
-        {
-          "key": "mercredi",
-          "label": "Mercredi",
-          "short_label": "Mer",
-          "weekday": 3,
-          "date": "2026-11-25",
-          "date_short": "25 nov.",
-          "midi": {
-            "entrees": [
-              "Salade quinoa grenade",
-              "Salade de fenouil"
-            ],
-            "plats": [
-              "Escalope de poulet sauce chataigne et wisky",
-              "Purée de carotte",
-              "Cordon végan"
-            ],
-            "desserts": [
-              "Opéra au praliné"
-            ]
-          },
-          "soir": {
-            "entrees": [
-              "Bar à salade"
-            ],
-            "plats": [
-              "Galette mexicaine végan"
-            ],
-            "desserts": [
-              "Plateaux de fruits"
-            ]
-          }
-        },
-        {
-          "key": "jeudi",
-          "label": "Jeudi",
-          "short_label": "Jeu",
-          "weekday": 4,
-          "date": "2026-11-26",
-          "date_short": "26 nov.",
-          "midi": {
-            "entrees": [
-              "Salade de céleri branche"
-            ],
-            "plats": [
-              "Lentille béluga",
-              "Kassler sauce raifort",
-              "Knack végan"
+              "Escalope de poulet sauce chataigne",
+              "Galette végan",
+              "Brunoise de légumes",
+              "Cœur de blé"
             ],
             "desserts": [
               "Biscuit"
@@ -370,29 +272,29 @@
               "Bar à salade"
             ],
             "plats": [
-              "Riz sauté au poulet ou riz sauté aux légumes"
+              "Gratin de chou fleur",
+              "Cordon bleu ou cordon végan"
             ],
             "desserts": [
-              "Smoothie de fruits rouges"
+              "Clémentines de corse"
             ]
           }
         },
         {
-          "key": "vendredi",
-          "label": "Vendredi",
-          "short_label": "Ven",
-          "weekday": 5,
-          "date": "2026-11-27",
-          "date_short": "27 nov.",
+          "key": "mardi",
+          "label": "Mardi",
+          "short_label": "Mar",
+          "weekday": 2,
+          "date": "2027-01-19",
+          "date_short": "19 janv.",
           "midi": {
             "entrees": [
-              "Salade d'agrumes",
-              "Charcuterie"
+              "Surimi au citron",
+              "Chou rouge bio"
             ],
             "plats": [
-              "Gnocchis",
-              "Sauce aux 3 fromages",
-              "Parmesan"
+              "Carbonnade flammande purée de céleri",
+              "Poelé végan aux légumes frais et légumes secs"
             ],
             "desserts": [
               "Compote"
@@ -403,7 +305,111 @@
               "Bar à salade"
             ],
             "plats": [
-              "Pizza végétarienne"
+              "Galette libanaise au poulet ou galette libanaise végan"
+            ],
+            "desserts": [
+              "Mousse chocolat"
+            ]
+          }
+        },
+        {
+          "key": "mercredi",
+          "label": "Mercredi",
+          "short_label": "Mer",
+          "weekday": 3,
+          "date": "2027-01-20",
+          "date_short": "20 janv.",
+          "midi": {
+            "entrees": [
+              "Salade de soja",
+              "Choux chinois au thon"
+            ],
+            "plats": [
+              "Riz sauté aux légumes",
+              "Sauté de porc au caramel",
+              "Gambas sauce aigre douce à l'ananas"
+            ],
+            "desserts": [
+              "Cake carottes maison"
+            ]
+          },
+          "soir": {
+            "entrees": [
+              "Bar à salade"
+            ],
+            "plats": [
+              "Omelette au gruyére",
+              "Pomme rissolées",
+              "Haricots verts"
+            ],
+            "desserts": [
+              "Tarte aux pommes"
+            ]
+          }
+        },
+        {
+          "key": "jeudi",
+          "label": "Jeudi",
+          "short_label": "Jeu",
+          "weekday": 4,
+          "date": "2027-01-21",
+          "date_short": "21 janv.",
+          "midi": {
+            "entrees": [
+              "Salade potimarron",
+              "Mortadelle"
+            ],
+            "plats": [
+              "Poisson fish and chips",
+              "Sauce rémoulade",
+              "Brocolis ou pané céréales"
+            ],
+            "desserts": [
+              "Dessert lacté"
+            ]
+          },
+          "soir": {
+            "entrees": [
+              "Créme de champignons"
+            ],
+            "plats": [
+              "Escalope de porc sauce andalouse",
+              "Boulgour",
+              "Poelé tex mex",
+              "Haricot rouge à la mexicaine"
+            ],
+            "desserts": [
+              "Crumble de pommes au chocolat"
+            ]
+          }
+        },
+        {
+          "key": "vendredi",
+          "label": "Vendredi",
+          "short_label": "Ven",
+          "weekday": 5,
+          "date": "2027-01-22",
+          "date_short": "22 janv.",
+          "midi": {
+            "entrees": [
+              "Œuf dur/mayonnaise",
+              "Salade colombienne"
+            ],
+            "plats": [
+              "Farfalle",
+              "Sauce courgette petit pois et citron",
+              "Gruyére"
+            ],
+            "desserts": [
+              "Éclair au chocolat"
+            ]
+          },
+          "soir": {
+            "entrees": [
+              "Bar à salade"
+            ],
+            "plats": [
+              "Risotto aux champignons des bois"
             ],
             "desserts": [
               "Yaourts aux fruits"
